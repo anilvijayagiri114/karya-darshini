@@ -1,6 +1,20 @@
 import { soundEffects } from "./sound.js";
 
 const root = document.documentElement;
+const themeToggle = document.querySelector(".theme-toggle");
+const themeColorMeta = document.querySelector('meta[name="theme-color"]');
+const themeStorageKey = "anil-portfolio-theme";
+const storedTheme = localStorage.getItem(themeStorageKey);
+if (storedTheme === "dark" || storedTheme === "light") root.dataset.theme = storedTheme;
+
+function updateThemeControl() {
+  const nextTheme = root.dataset.theme === "dark" ? "light" : "dark";
+  themeToggle.setAttribute("aria-label", `Switch to ${nextTheme} theme`);
+  themeToggle.title = `Switch to ${nextTheme} theme`;
+  themeColorMeta.content = root.dataset.theme === "dark" ? "#111111" : "#fbfbf9";
+}
+
+updateThemeControl();
 const progressControl = document.querySelector(".reading-progress");
 const progressBar = document.querySelector("#reading-progress-fill");
 const toast = document.querySelector("#toast");
@@ -113,7 +127,6 @@ document.querySelectorAll(".sound-toggle").forEach((button) => button.addEventLi
 }));
 updateSoundToggles();
 
-const activeTouchPointers = new Map();
 let recentTouchClick;
 const interactiveSelector = 'button, a[href], [role="button"], [role="tab"], input[type="checkbox"], input[type="radio"], select';
 
@@ -128,24 +141,11 @@ function getSoundKind(target, control) {
 
 document.addEventListener("pointerdown", (event) => {
   if (event.pointerType !== "touch" || !(event.target instanceof Element)) return;
-  activeTouchPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
-}, true);
-
-document.addEventListener("pointerup", (event) => {
-  if (event.pointerType !== "touch" || !(event.target instanceof Element)) return;
-  const start = activeTouchPointers.get(event.pointerId);
-  activeTouchPointers.delete(event.pointerId);
-  if (!start || Math.hypot(event.clientX - start.x, event.clientY - start.y) > 12) return;
   if (event.target.closest(".sound-toggle, .reading-progress, [data-no-interface-sound], input, textarea, select, [contenteditable='true']")) return;
 
   const control = event.target.closest(interactiveSelector);
-  const soundTarget = control || event.target;
   soundEffects.play(getSoundKind(event.target, control));
-  recentTouchClick = { target: soundTarget, at: performance.now() };
-}, true);
-
-document.addEventListener("pointercancel", (event) => {
-  activeTouchPointers.delete(event.pointerId);
+  if (control) recentTouchClick = { target: control, at: performance.now() };
 }, true);
 
 document.addEventListener("click", (event) => {
@@ -165,10 +165,10 @@ window.addEventListener("portfolio:sound-error", () => {
   showToast("Sound could not start. Check your device volume and browser audio settings.");
 });
 
-document.querySelector(".theme-toggle").addEventListener("click", (event) => {
-  const isLight = root.dataset.theme === "light";
-  root.dataset.theme = isLight ? "dark" : "light";
-  event.currentTarget.setAttribute("aria-label", isLight ? "Switch to light theme" : "Switch to dark theme");
+themeToggle.addEventListener("click", () => {
+  root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+  localStorage.setItem(themeStorageKey, root.dataset.theme);
+  updateThemeControl();
 });
 
 function setGameMode(enabled) {

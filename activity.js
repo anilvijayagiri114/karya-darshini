@@ -8,9 +8,19 @@ const monthLabels = document.querySelector("#activity-months");
 const totalLabel = document.querySelector("#activity-total-label");
 const feed = document.querySelector("#activity-feed");
 const feedEmpty = document.querySelector("#activity-feed-empty");
+const feedWindow = document.querySelector("#activity-feed-window");
+const heatmapPeriod = document.querySelector("#activity-heatmap-period");
+const privacyCopy = document.querySelector("#activity-privacy-copy");
+const livePrivacyCopy = privacyCopy.textContent.trim();
 const optOutButton = document.querySelector("#activity-opt-out");
 const optOutKey = "anil-activity-opt-out";
 const activityApi = "/api/activity";
+const activityLabels = {
+  uniqueSessions: "UNIQUE SESSIONS · 400D",
+  totalEvents: "RECORDED EVENTS · 400D",
+  currentStreak: "CURRENT STREAK",
+  busiestDay: "BUSIEST DAY",
+};
 const sectionTitles = new Map([
   ["top", "the home section"],
   ["about", "the GenAI engineering section"],
@@ -37,11 +47,14 @@ const gameTitles = new Map([
 
 let optedOut = localStorage.getItem(optOutKey) === "true";
 let collectionUnavailable = false;
+let collectionReady = false;
+let collectionStarted = false;
 let collectionWarningShown = false;
 let pollingTimer;
 let loading = false;
 let heatmapFocusIndex = 0;
 let sectionObserver;
+let demoMode = false;
 
 if (new URLSearchParams(window.location.search).get("activity") === "off") {
   optedOut = true;
@@ -50,12 +63,38 @@ if (new URLSearchParams(window.location.search).get("activity") === "off") {
 
 function setConnectionState(state, message) {
   dashboard.dataset.activityState = state;
-  liveLabel.textContent = state === "ready" ? "LIVE · 30 SEC" : state === "loading" ? "CONNECTING" : "UNAVAILABLE";
+  const labels = {
+    ready: "LIVE · 30 SEC",
+    loading: "CONNECTING",
+    demo: "DEMO · NOT LIVE",
+    error: "UNAVAILABLE",
+  };
+  liveLabel.textContent = labels[state] || "UNAVAILABLE";
   connection.textContent = message;
 }
 
+function setDemoMode(enabled) {
+  demoMode = enabled;
+  Object.entries(activityLabels).forEach(([key, label]) => {
+    const element = document.querySelector(`[data-activity-label="${key}"]`);
+    element.textContent = demoMode ? `SAMPLE ${label.replace(" · 400D", " · 365D")}` : label;
+  });
+  heatmapPeriod.textContent = demoMode ? "SAMPLE MAP · LAST 365 DAYS" : "LAST 365 DAYS · UTC";
+  feedWindow.textContent = demoMode ? "SAMPLE · NOT LIVE" : "15 MIN GROUPS";
+  privacyCopy.textContent = demoMode
+    ? "DEMO MODE: the map and feed below contain generated sample data, not visitor activity. No activity is collected in this browser preview. Live aggregate data requires the configured Supabase backend."
+    : livePrivacyCopy;
+  updateOptOutButton();
+}
+
 function updateOptOutButton() {
+  optOutButton.disabled = demoMode;
   optOutButton.setAttribute("aria-pressed", String(optedOut));
+  if (demoMode) {
+    optOutButton.textContent = "Collection inactive in demo";
+    optOutButton.setAttribute("aria-label", "Activity collection is inactive while sample data is displayed");
+    return;
+  }
   optOutButton.textContent = optedOut ? "Collection paused here" : "Stop future collection";
   optOutButton.setAttribute("aria-label", optedOut
     ? "Resume activity collection for this browser"
@@ -89,7 +128,7 @@ function currentSection() {
 }
 
 function sendEvent(type, section = currentSection(), gameId = null) {
-  if (import.meta.env.DEV || optedOut || navigator.webdriver || collectionUnavailable) return;
+  if (import.meta.env.DEV || !collectionReady || optedOut || navigator.webdriver || collectionUnavailable) return;
 
   const payload = {
     eventId: crypto.randomUUID(),
@@ -257,7 +296,75 @@ function renderSummary(summary) {
     `${summary.currentStreak} ${summary.currentStreak === 1 ? "day" : "days"}`;
   document.querySelector('[data-activity-stat="busiestDay"]').textContent =
     formatBusiestDay(summary.busiestDate, summary.busiestCount);
-  totalLabel.textContent = `${summary.totalEvents.toLocaleString()} events`;
+  totalLabel.textContent = `${summary.totalEvents.toLocaleString()} ${demoMode ? "sample events" : "events"}`;
+}
+
+function createDemoDashboard() {
+  const today = new Date();
+  today.setUTCHours(0, 0, 0, 0);
+  const firstDay = new Date(today);
+  firstDay.setUTCDate(firstDay.getUTCDate() - 364);
+  const days = Array.from({ length: 365 }, (_, index) => {
+    const date = new Date(firstDay);
+    date.setUTCDate(firstDay.getUTCDate() + index);
+    const dayNumber = Math.floor(date.getTime() / 86400000);
+    const seed = (Math.imul(dayNumber, 1664525) + 1013904223) >>> 0;
+    const activity = seed % 100;
+    const eventCount = activity < 22 ? 0 : Math.floor(((activity - 22) / 78) * 38) + 1;
+    return {
+      date: date.toISOString().slice(0, 10),
+      eventCount,
+      uniqueSessions: eventCount ? Math.max(1, Math.floor(eventCount / 4)) : 0,
+      pageViews: Math.round(eventCount * 0.44),
+      projectInteractions: Math.round(eventCount * 0.16),
+      playgroundInteractions: Math.round(eventCount * 0.12),
+    };
+  });
+  const totalEvents = days.reduce((total, day) => total + day.eventCount, 0);
+  const busiest = days.reduce((best, day) => day.eventCount > best.eventCount ? day : best, days[0]);
+  let anchor = days.length - 1;
+  if (!days[anchor].eventCount) anchor -= 1;
+  let currentStreak = 0;
+  for (let index = anchor; index >= 0 && days[index].eventCount > 0; index -= 1) {
+    currentStreak += 1;
+  }
+
+  const latestBucket = new Date();
+  latestBucket.setUTCSeconds(0, 0);
+  latestBucket.setUTCMinutes(Math.floor(latestBucket.getUTCMinutes() / 15) * 15);
+  const feed = [
+    { eventType: "section_view", section: "work", gameId: null, eventCount: 8, uniqueSessions: 5 },
+    { eventType: "game_launch", section: "playground", gameId: "reflex-rush", eventCount: 4, uniqueSessions: 3 },
+    { eventType: "section_view", section: "about", gameId: null, eventCount: 6, uniqueSessions: 4 },
+    { eventType: "resume_download", section: "contact", gameId: null, eventCount: 3, uniqueSessions: 3 },
+  ].map((item, index) => ({
+    ...item,
+    bucket: new Date(latestBucket.getTime() - index * 15 * 60000).toISOString(),
+    countryCode: null,
+  }));
+
+  return {
+    days,
+    summary: {
+      totalEvents,
+      uniqueSessions: Math.round(totalEvents * 0.17),
+      currentStreak,
+      busiestDate: busiest.date,
+      busiestCount: busiest.eventCount,
+    },
+    feed,
+  };
+}
+
+function renderDemoDashboard(message) {
+  collectionReady = false;
+  collectionUnavailable = true;
+  setDemoMode(true);
+  const sample = createDemoDashboard();
+  renderSummary(sample.summary);
+  renderHeatmap(sample.days);
+  renderFeed(sample.feed);
+  setConnectionState("demo", message);
 }
 
 function describeFeedItem(item) {
@@ -312,10 +419,39 @@ function renderFeed(items) {
   feed.hidden = items.length === 0;
 }
 
+function startActivityCollection() {
+  if (collectionStarted || !collectionReady || optedOut || navigator.webdriver || import.meta.env.DEV) return;
+  collectionStarted = true;
+  sendEvent("session_start", "top");
+  sectionObserver = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (!entry.isIntersecting) return;
+      sendEvent("section_view", entry.target.id);
+      sectionObserver.unobserve(entry.target);
+    });
+  }, { threshold: 0.45 });
+  document.querySelectorAll("main section[id]").forEach((section) => sectionObserver.observe(section));
+}
+
+function clearDashboardData() {
+  document.querySelectorAll("[data-activity-stat]").forEach((element) => {
+    element.textContent = "—";
+  });
+  totalLabel.textContent = "— events";
+  heatmap.replaceChildren();
+  monthLabels.replaceChildren();
+  heatmapScroll.hidden = true;
+  heatmapEmpty.textContent = "No activity counts are shown until the real data source responds.";
+  heatmapEmpty.hidden = false;
+  feed.replaceChildren();
+  feed.hidden = true;
+  feedEmpty.textContent = "The feed will show anonymized, grouped events after data is available.";
+  feedEmpty.hidden = false;
+}
+
 async function loadDashboard() {
   if (import.meta.env.DEV) {
-    setConnectionState("error", "Local development and test visits are excluded. Live activity requires the production Supabase connection.");
-    heatmapEmpty.textContent = "Real activity history is only available after the production database is connected.";
+    renderDemoDashboard("DEMO DATA ONLY — generated sample values, not real visitor activity. Local development visits are not collected.");
     return;
   }
   if (loading || document.visibilityState === "hidden") return;
@@ -333,7 +469,17 @@ async function loadDashboard() {
       throw new Error(`Activity dashboard returned an unreadable response (${response.status}).`, { cause: error });
     }
 
+    if (payload.configured === false
+      || (response.status === 503 && /not configured/i.test(payload.error || ""))) {
+      renderDemoDashboard("DEMO DATA ONLY — generated sample values, not real visitor activity. Connect Supabase to enable live statistics.");
+      return;
+    }
+
     if (!response.ok) {
+      if (demoMode) {
+        setConnectionState("demo", "DEMO DATA ONLY — generated sample values, not real visitor activity. The live service is unavailable; sample values remain until real data responds.");
+        throw new Error(`Activity dashboard returned HTTP ${response.status}.`);
+      }
       dashboard.dataset.activityState = "error";
       liveLabel.textContent = "UNAVAILABLE";
       connection.textContent = payload.error || `Activity data is unavailable (HTTP ${response.status}).`;
@@ -341,17 +487,25 @@ async function loadDashboard() {
       throw new Error(`Activity dashboard returned HTTP ${response.status}.`);
     }
 
+    setDemoMode(false);
     renderSummary(payload.summary);
     renderHeatmap(payload.days);
     renderFeed(payload.feed);
     collectionUnavailable = false;
+    collectionReady = true;
     setConnectionState("ready", "Aggregated activity from real records. Times are UTC; updates refresh every 30 seconds.");
+    startActivityCollection();
     if (!pollingTimer) pollingTimer = window.setInterval(loadDashboard, 30000);
   } catch (error) {
     dashboard.dataset.activityState = "error";
     liveLabel.textContent = "UNAVAILABLE";
-    if (!connection.textContent.includes("not configured") && !connection.textContent.includes("unavailable")) {
-      connection.textContent = "Activity data is unavailable; no demo or estimated numbers are displayed.";
+    if (demoMode) {
+      setConnectionState("demo", "DEMO DATA ONLY — generated sample values, not real visitor activity. The live service could not be reached; sample values remain until real data responds.");
+    } else {
+      clearDashboardData();
+      if (!connection.textContent.includes("not configured") && !connection.textContent.includes("unavailable")) {
+        connection.textContent = "Activity data is unavailable; no demo or estimated numbers are displayed.";
+      }
     }
     if (!collectionWarningShown) {
       collectionWarningShown = true;
@@ -438,6 +592,7 @@ optOutButton.addEventListener("click", () => {
   optedOut = !optedOut;
   localStorage.setItem(optOutKey, String(optedOut));
   updateOptOutButton();
+  if (!optedOut) startActivityCollection();
 });
 heatmap.addEventListener("click", onHeatmapClick);
 heatmap.addEventListener("keydown", onHeatmapKeyDown);
@@ -451,15 +606,4 @@ window.addEventListener("pagehide", () => {
 window.addEventListener("pageshow", restartDashboardPolling);
 
 updateOptOutButton();
-sendEvent("session_start", "top");
-
-sectionObserver = new IntersectionObserver((entries) => {
-  entries.forEach((entry) => {
-    if (!entry.isIntersecting) return;
-    sendEvent("section_view", entry.target.id);
-    sectionObserver.unobserve(entry.target);
-  });
-}, { threshold: 0.45 });
-document.querySelectorAll("main section[id]").forEach((section) => sectionObserver.observe(section));
-
 loadDashboard();

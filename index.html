@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -7,7 +7,7 @@
       name="description"
       content="Anil Kumar Vijayagiri — GenAI Engineer building practical AI-powered tools, MCP services, and intelligent engineering workflows."
     />
-    <meta name="theme-color" content="#fbfbf9" />
+    <meta name="theme-color" content="#111111" />
     <title>Anil Kumar Vijayagiri — GenAI Engineer</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -21,6 +21,7 @@
     <script type="module" src="/knowledge-progress.js"></script>
     <script type="module" src="/world-clocks.js"></script>
     <script type="module" src="/activity.js"></script>
+    <script type="module" src="/april.js"></script>
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -100,7 +101,7 @@
         <button class="icon-button touch-sounds-toggle sound-toggle" type="button" aria-label="Turn sound on" aria-pressed="false" title="Sound off">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6l-5 4H4Z"/><path class="sound-wave" d="M16 9a5 5 0 0 1 0 6m3-9a9 9 0 0 1 0 12"/></svg>
         </button>
-        <button class="icon-button theme-toggle" type="button" aria-label="Switch to dark theme" title="Switch theme">
+        <button class="icon-button theme-toggle" type="button" aria-label="Switch to light theme" title="Switch theme">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>
         </button>
         <button class="game-toggle" type="button" aria-pressed="false"><span class="game-dot"></span><span class="game-label">Game mode</span></button>
@@ -304,7 +305,7 @@
       <section class="section-wrap section-block intelligence-section" id="global-activity" aria-labelledby="intelligence-title">
         <div class="section-heading">
           <div><p class="section-kicker">07 / GLOBAL ACTIVITY</p><h2 id="intelligence-title">GLOBAL ACTIVITY<br /><span class="muted-text">INTELLIGENCE</span></h2></div>
-          <p class="section-intro">A privacy-first view of local time and real portfolio activity.</p>
+          <p class="section-intro">Local clocks and a privacy-first activity dashboard. Any sample data is clearly marked until live analytics are connected.</p>
         </div>
 
         <div class="world-clock-grid" id="world-clock-grid" aria-label="World clocks">
@@ -332,14 +333,14 @@
           </div>
           <p class="activity-connection" id="activity-connection" role="status" aria-live="polite">Checking the activity data source…</p>
           <div class="activity-stats" aria-label="Activity summary">
-            <article><span>UNIQUE SESSIONS · 400D</span><strong data-activity-stat="uniqueSessions">—</strong></article>
-            <article><span>RECORDED EVENTS · 400D</span><strong data-activity-stat="totalEvents">—</strong></article>
-            <article><span>CURRENT STREAK</span><strong data-activity-stat="currentStreak">—</strong></article>
-            <article><span>BUSIEST DAY</span><strong data-activity-stat="busiestDay">—</strong></article>
+            <article><span data-activity-label="uniqueSessions">UNIQUE SESSIONS · 400D</span><strong data-activity-stat="uniqueSessions">—</strong></article>
+            <article><span data-activity-label="totalEvents">RECORDED EVENTS · 400D</span><strong data-activity-stat="totalEvents">—</strong></article>
+            <article><span data-activity-label="currentStreak">CURRENT STREAK</span><strong data-activity-stat="currentStreak">—</strong></article>
+            <article><span data-activity-label="busiestDay">BUSIEST DAY</span><strong data-activity-stat="busiestDay">—</strong></article>
           </div>
 
           <div class="activity-heatmap-panel">
-            <div class="activity-panel-heading"><div><span class="mono-label">LAST 365 DAYS · UTC</span><h3>Activity map</h3></div><strong id="activity-total-label">— events</strong></div>
+            <div class="activity-panel-heading"><div><span class="mono-label" id="activity-heatmap-period">LAST 365 DAYS · UTC</span><h3>Activity map</h3></div><strong id="activity-total-label">— events</strong></div>
             <div class="activity-heatmap-empty" id="activity-heatmap-empty">Real activity history will appear here after analytics is connected.</div>
             <div class="activity-heatmap-scroll" id="activity-heatmap-scroll" hidden>
               <div class="activity-calendar">
@@ -351,13 +352,13 @@
           </div>
 
           <div class="activity-feed-panel">
-            <div class="activity-panel-heading"><div><span class="mono-label">PRIVACY-SAFE EVENT GROUPS</span><h3>Live activity</h3></div><span class="activity-feed-window">15 MIN GROUPS</span></div>
+            <div class="activity-panel-heading"><div><span class="mono-label">PRIVACY-SAFE EVENT GROUPS</span><h3>Live activity</h3></div><span class="activity-feed-window" id="activity-feed-window">15 MIN GROUPS</span></div>
             <p class="activity-feed-empty" id="activity-feed-empty">The feed will show anonymized, grouped events after data is available.</p>
             <ol class="activity-feed" id="activity-feed" aria-live="polite"></ol>
           </div>
 
           <div class="activity-privacy">
-            <p>Only groups shared by at least three sessions are public. Anonymous session IDs and coarse actions are retained for up to 400 days to calculate totals; no IP addresses, names, or email addresses are stored or exposed. Session counts represent browser sessions, not identified people. Development and local testing are excluded. You can stop future collection on this browser; already recorded anonymous events may remain in aggregates until routine cleanup.</p>
+            <p id="activity-privacy-copy">Only groups shared by at least three sessions are public. Anonymous session IDs and coarse actions are retained for up to 400 days to calculate totals; no IP addresses, names, or email addresses are stored or exposed. Session counts represent browser sessions, not identified people. Development and local testing are excluded. You can stop future collection on this browser; already recorded anonymous events may remain in aggregates until routine cleanup.</p>
             <button type="button" class="activity-opt-out" id="activity-opt-out" aria-pressed="false">Stop future collection</button>
           </div>
         </div>
@@ -416,6 +417,35 @@
       </div>
       <p class="playground-controls-hint">KEYBOARD AND TOUCH CONTROLS ARE AVAILABLE IN EACH GAME</p>
     </dialog>
+
+    <aside class="april-assistant" id="april-assistant">
+      <section class="april-panel" id="april-panel" role="dialog" aria-labelledby="april-title" hidden>
+        <div class="april-panel-head">
+          <div class="april-identity"><span class="april-avatar" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M16 3v4M7 11h18v13H7zM4 14v7m24-7v7M12 17h.01M20 17h.01M12 21h8" /><circle cx="16" cy="3" r="1.5" /></svg></span><span><span class="april-eyebrow">PORTFOLIO ASSISTANT</span><strong id="april-title">April</strong></span></div>
+          <button class="april-close" id="april-close" type="button" aria-label="Close April assistant">×</button>
+        </div>
+        <div class="april-panel-intro"><p>Ask me about Anil’s projects, skills, or experience.</p><span id="april-availability">CHECKING GEMINI STATUS</span></div>
+        <ol class="april-messages" id="april-messages" role="log" aria-live="polite" aria-relevant="additions text">
+          <li class="april-message april-message-assistant"><span>APRIL</span><p>Hi! I can help you explore Anil’s portfolio and find the right project or contact link.</p></li>
+        </ol>
+        <div class="april-suggestions" id="april-suggestions" aria-label="Suggested questions">
+          <button type="button" data-april-prompt="Give me a quick overview of Anil's work.">About Anil</button>
+          <button type="button" data-april-prompt="What projects has Anil built?">Projects</button>
+          <button type="button" data-april-prompt="How can I contact Anil?">Contact</button>
+        </div>
+        <form class="april-form" id="april-form">
+          <label class="sr-only" for="april-input">Message April</label>
+          <input id="april-input" name="message" type="text" maxlength="1200" autocomplete="off" placeholder="Ask April something…" required />
+          <button type="submit" aria-label="Send message to April"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 16-8-5 16-3-7-8-1Zm8 1 8-9" /></svg></button>
+        </form>
+        <p class="april-privacy">Messages are sent to Google Gemini to generate replies. Don’t share sensitive information.</p>
+        <p class="april-status" id="april-status" role="status" aria-live="polite"></p>
+      </section>
+      <button class="april-launcher" id="april-launcher" type="button" aria-expanded="false" aria-controls="april-panel" aria-label="Open April assistant">
+        <span class="april-launcher-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M16 3v4M7 11h18v13H7zM4 14v7m24-7v7M12 17h.01M20 17h.01M12 21h8" /><circle cx="16" cy="3" r="1.5" /></svg></span>
+        <span class="april-launcher-copy"><strong>April</strong><small>ASK ME</small></span>
+      </button>
+    </aside>
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
   </body>

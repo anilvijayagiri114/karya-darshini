@@ -49,35 +49,42 @@ function getContext() {
   }
 }
 
-function scheduleFootstep(audioContext, start, frequency, level) {
+function schedulePickup(audioContext, start, frequency, level) {
   const impact = audioContext.createBufferSource();
   const impactFilter = audioContext.createBiquadFilter();
   const impactGain = audioContext.createGain();
   impact.buffer = noiseBuffer;
-  impactFilter.type = "lowpass";
-  impactFilter.frequency.value = 1600;
-  impactFilter.Q.value = 0.7;
+  impactFilter.type = "highpass";
+  impactFilter.frequency.value = 1400;
+  impactFilter.Q.value = 0.8;
   impactGain.gain.setValueAtTime(0.0001, start);
-  impactGain.gain.exponentialRampToValueAtTime(0.09 * level, start + 0.0015);
-  impactGain.gain.exponentialRampToValueAtTime(0.0001, start + 0.018);
+  impactGain.gain.exponentialRampToValueAtTime(0.085 * level, start + 0.0015);
+  impactGain.gain.exponentialRampToValueAtTime(0.0001, start + 0.016);
   impact.connect(impactFilter);
   impactFilter.connect(impactGain);
   impactGain.connect(masterGain);
   impact.start(start);
-  impact.stop(start + 0.02);
+  impact.stop(start + 0.018);
 
-  const squeak = audioContext.createOscillator();
-  const squeakGain = audioContext.createGain();
-  squeak.type = "sine";
-  squeak.frequency.setValueAtTime(frequency * 0.82, start + 0.005);
-  squeak.frequency.exponentialRampToValueAtTime(frequency * 1.28, start + 0.03);
-  squeakGain.gain.setValueAtTime(0.0001, start + 0.005);
-  squeakGain.gain.exponentialRampToValueAtTime(0.022 * level, start + 0.009);
-  squeakGain.gain.exponentialRampToValueAtTime(0.0001, start + 0.031);
-  squeak.connect(squeakGain);
-  squeakGain.connect(masterGain);
-  squeak.start(start + 0.005);
-  squeak.stop(start + 0.034);
+  [1, 4 / 3, 5 / 3].forEach((ratio, index) => {
+    const noteStart = start + index * 0.028;
+    const note = audioContext.createOscillator();
+    const filter = audioContext.createBiquadFilter();
+    const noteGain = audioContext.createGain();
+    note.type = "square";
+    note.frequency.setValueAtTime(frequency * ratio, noteStart);
+    filter.type = "lowpass";
+    filter.frequency.value = 2400;
+    filter.Q.value = 0.7;
+    noteGain.gain.setValueAtTime(0.0001, noteStart);
+    noteGain.gain.exponentialRampToValueAtTime(0.032 * level, noteStart + 0.003);
+    noteGain.gain.exponentialRampToValueAtTime(0.0001, noteStart + 0.038);
+    note.connect(filter);
+    filter.connect(noteGain);
+    noteGain.connect(masterGain);
+    note.start(noteStart);
+    note.stop(noteStart + 0.04);
+  });
 }
 
 function scheduleSound(audioContext, profile, detail) {
@@ -85,8 +92,7 @@ function scheduleSound(audioContext, profile, detail) {
   const frequency = profile.frequency + Math.min(Math.max(detail, 0), 3) * 32;
 
   if (profile === profiles.tap) {
-    scheduleFootstep(audioContext, now, frequency, profile.level);
-    scheduleFootstep(audioContext, now + 0.036, frequency * 1.08, profile.level * 0.76);
+    schedulePickup(audioContext, now, frequency, profile.level);
     return;
   }
 
