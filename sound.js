@@ -18,6 +18,7 @@ let masterGain;
 let noiseBuffer;
 let resumePromise;
 let resumeContext;
+let resumeAttempt = 0;
 let pendingSounds = [];
 
 function reportAudioFailure(error) {
@@ -65,6 +66,37 @@ function flushPendingSounds(audioContext) {
       reportAudioFailure(error);
     }
   });
+}
+
+function resumeAudio(audioContext, force = false) {
+  if (audioContext.state === "running") {
+    flushPendingSounds(audioContext);
+    return;
+  }
+  if (!force && resumePromise && resumeContext === audioContext) return;
+
+  const attempt = ++resumeAttempt;
+  resumeContext = audioContext;
+  try {
+    resumePromise = audioContext.resume()
+      .then(() => {
+        if (resumeAttempt !== attempt) return;
+        resumePromise = undefined;
+        resumeContext = undefined;
+        flushPendingSounds(audioContext);
+      })
+      .catch((error) => {
+        if (resumeAttempt !== attempt) return;
+        resumePromise = undefined;
+        resumeContext = undefined;
+        reportAudioFailure(error);
+      });
+  } catch (error) {
+    if (resumeAttempt !== attempt) return;
+    resumePromise = undefined;
+    resumeContext = undefined;
+    reportAudioFailure(error);
+  }
 }
 
 function schedulePickup(audioContext, start, frequency, level) {
@@ -185,28 +217,7 @@ function play(kind = "tap", detail = 0) {
 
   if (audioContext.state !== "running") {
     pendingSounds.push({ profile, detail });
-    if (!resumePromise || resumeContext !== audioContext) {
-      resumeContext = audioContext;
-      try {
-        resumePromise = audioContext.resume()
-          .then(() => {
-            if (resumeContext !== audioContext) return;
-            resumePromise = undefined;
-            resumeContext = undefined;
-            flushPendingSounds(audioContext);
-          })
-          .catch((error) => {
-            if (resumeContext !== audioContext) return;
-            resumePromise = undefined;
-            resumeContext = undefined;
-            reportAudioFailure(error);
-          });
-      } catch (error) {
-        resumePromise = undefined;
-        resumeContext = undefined;
-        reportAudioFailure(error);
-      }
-    }
+    resumeAudio(audioContext);
     return;
   }
 
@@ -216,6 +227,12 @@ function play(kind = "tap", detail = 0) {
   } catch (error) {
     reportAudioFailure(error);
   }
+}
+
+function unlock() {
+  if (!enabled) return;
+  const audioContext = getContext();
+  if (audioContext) resumeAudio(audioContext, true);
 }
 
 export const soundEffects = Object.freeze({
@@ -230,5 +247,6 @@ export const soundEffects = Object.freeze({
     if (!enabled) pendingSounds = [];
     localStorage.setItem(storageKey, enabled ? "on" : "off");
   },
+  unlock,
   play,
 });

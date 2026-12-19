@@ -154,9 +154,19 @@ function playTouchSound(target) {
 document.addEventListener("pointerdown", (event) => {
   if (event.pointerType === "touch") playTouchSound(event.target);
 }, true);
+document.addEventListener("pointerup", (event) => {
+  if (event.pointerType === "touch") soundEffects.unlock();
+}, true);
+document.addEventListener("pointercancel", (event) => {
+  if (event.pointerType === "touch") soundEffects.unlock();
+}, true);
 
 if (!window.PointerEvent) {
   document.addEventListener("touchstart", (event) => playTouchSound(event.target), {
+    capture: true,
+    passive: true,
+  });
+  document.addEventListener("touchend", () => soundEffects.unlock(), {
     capture: true,
     passive: true,
   });
@@ -170,7 +180,10 @@ document.addEventListener("click", (event) => {
     const touched = recentTouchClick.target;
     const clicked = control || event.target;
     recentTouchClick = undefined;
-    if (touched === clicked || touched === event.target || touched.contains(event.target) || clicked.contains(touched)) return;
+    if (touched === clicked || touched === event.target || touched.contains(event.target) || clicked.contains(touched)) {
+      soundEffects.unlock();
+      return;
+    }
   }
   if (control || event.detail > 0) soundEffects.play(getSoundKind(event.target, control));
 }, true);
