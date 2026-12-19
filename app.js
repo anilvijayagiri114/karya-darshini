@@ -1,8 +1,9 @@
+import { soundEffects } from "./sound.js";
+
 const root = document.documentElement;
 const progressControl = document.querySelector(".reading-progress");
 const progressBar = document.querySelector("#reading-progress-fill");
 const toast = document.querySelector("#toast");
-const touchSoundsToggle = document.querySelector(".touch-sounds-toggle");
 const gameButtons = document.querySelectorAll(".game-toggle");
 const hud = document.querySelector("#xp-hud");
 const hudXp = document.querySelector("#hud-xp");
@@ -20,8 +21,6 @@ const mobileMenu = document.querySelector("#mobile-menu");
 const navLinks = document.querySelectorAll(".desktop-nav a, .mobile-menu a");
 
 let gameMode = false;
-let touchSoundsEnabled = localStorage.getItem("anil-touch-sounds") !== "off";
-let audioContext;
 let toastTimer;
 let xp = 0;
 let gameTimer;
@@ -86,79 +85,40 @@ function showToast(message) {
   toastTimer = setTimeout(() => toast.classList.remove("show"), 2300);
 }
 
-function playTouchSound() {
-  if (!touchSoundsEnabled) return;
-  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-  if (!AudioContextClass) return;
-  audioContext ??= new AudioContextClass();
-  if (audioContext.state === "suspended") void audioContext.resume();
+function updateSoundToggles() {
+  document.querySelectorAll(".sound-toggle").forEach((button) => {
+    button.setAttribute("aria-pressed", String(soundEffects.enabled));
+    button.setAttribute("aria-label", soundEffects.enabled ? "Turn sound off" : "Turn sound on");
+    button.title = soundEffects.enabled ? "Sound on" : "Sound off";
+    const state = button.querySelector(".sound-state");
+    if (state) state.textContent = soundEffects.enabled ? "ON" : "OFF";
+  });
+}
 
-  const now = audioContext.currentTime;
-  const thump = audioContext.createOscillator();
-  const thumpGain = audioContext.createGain();
-  thump.type = "triangle";
-  thump.frequency.setValueAtTime(112 + Math.random() * 12, now);
-  thump.frequency.exponentialRampToValueAtTime(62, now + 0.09);
-  thumpGain.gain.setValueAtTime(0.0001, now);
-  thumpGain.gain.exponentialRampToValueAtTime(0.045, now + 0.008);
-  thumpGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.095);
-  thump.connect(thumpGain);
-  thumpGain.connect(audioContext.destination);
-  thump.start(now);
-  thump.stop(now + 0.1);
-
-  const noiseBuffer = audioContext.createBuffer(1, Math.ceil(audioContext.sampleRate * 0.045), audioContext.sampleRate);
-  const noiseData = noiseBuffer.getChannelData(0);
-  for (let index = 0; index < noiseData.length; index += 1) {
-    noiseData[index] = (Math.random() * 2 - 1) * (1 - index / noiseData.length);
+document.querySelectorAll(".sound-toggle").forEach((button) => button.addEventListener("click", () => {
+  const enable = !soundEffects.enabled;
+  if (enable) {
+    soundEffects.setEnabled(true);
+    soundEffects.play("toggle");
+  } else {
+    soundEffects.play("toggle");
+    soundEffects.setEnabled(false);
   }
-  const contact = audioContext.createBufferSource();
-  const contactFilter = audioContext.createBiquadFilter();
-  const contactGain = audioContext.createGain();
-  contact.buffer = noiseBuffer;
-  contactFilter.type = "lowpass";
-  contactFilter.frequency.value = 620;
-  contactGain.gain.setValueAtTime(0.0001, now);
-  contactGain.gain.exponentialRampToValueAtTime(0.018, now + 0.006);
-  contactGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.045);
-  contact.connect(contactFilter);
-  contactFilter.connect(contactGain);
-  contactGain.connect(audioContext.destination);
-  contact.start(now);
-
-  const tick = audioContext.createOscillator();
-  const tickGain = audioContext.createGain();
-  tick.type = "square";
-  tick.frequency.setValueAtTime(470, now);
-  tickGain.gain.setValueAtTime(0.0001, now);
-  tickGain.gain.exponentialRampToValueAtTime(0.008, now + 0.004);
-  tickGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.032);
-  tick.connect(tickGain);
-  tickGain.connect(audioContext.destination);
-  tick.start(now);
-  tick.stop(now + 0.035);
-}
-
-function updateTouchSoundsToggle() {
-  touchSoundsToggle.setAttribute("aria-pressed", String(touchSoundsEnabled));
-  touchSoundsToggle.setAttribute("aria-label", touchSoundsEnabled ? "Turn touch sounds off" : "Turn touch sounds on");
-  touchSoundsToggle.title = touchSoundsEnabled ? "Touch sounds on" : "Touch sounds off";
-}
-
-updateTouchSoundsToggle();
-
-touchSoundsToggle.addEventListener("click", () => {
-  touchSoundsEnabled = !touchSoundsEnabled;
-  localStorage.setItem("anil-touch-sounds", touchSoundsEnabled ? "on" : "off");
-  updateTouchSoundsToggle();
-  if (touchSoundsEnabled) playTouchSound();
-});
+  updateSoundToggles();
+}));
+updateSoundToggles();
 
 document.addEventListener("click", (event) => {
   if (!(event.target instanceof Element)) return;
-  if (event.target.closest(".touch-sounds-toggle")) return;
-  if (event.target.closest("a, button, [role='button']")) playTouchSound();
-});
+  const control = event.target.closest('button, a[href], [role="button"], [role="tab"], input[type="checkbox"], input[type="radio"], select');
+  if (!control || control.closest(".sound-toggle, [data-no-interface-sound]")) return;
+
+  let kind = "tap";
+  if (control.matches("a[href]") || control.matches('[role="tab"]')) kind = "navigation";
+  if (control.closest(".project-card, .locked-card, .playground-card")) kind = "card";
+  if (control.closest(".theme-toggle, .game-toggle, .menu-toggle")) kind = "toggle";
+  soundEffects.play(kind);
+}, true);
 
 document.querySelector(".theme-toggle").addEventListener("click", (event) => {
   const isLight = root.dataset.theme === "light";

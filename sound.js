@@ -1,0 +1,115 @@
+const storageKey = "anil-touch-sounds";
+const profiles = {
+  tap: { frequency: 660, level: 1, duration: 0.034 },
+  navigation: { frequency: 720, level: 0.9, duration: 0.038 },
+  control: { frequency: 590, level: 0.82, duration: 0.034 },
+  toggle: { frequency: 540, level: 0.86, duration: 0.04 },
+  card: { frequency: 630, level: 0.9, duration: 0.038 },
+  game: { frequency: 610, level: 0.84, duration: 0.035 },
+  success: { frequency: 790, level: 0.82, duration: 0.05 },
+  miss: { frequency: 420, level: 0.78, duration: 0.044 },
+  sequence: { frequency: 360, level: 0.76, duration: 0.07 },
+};
+
+let enabled = localStorage.getItem(storageKey) === "on";
+let context;
+let masterGain;
+let noiseBuffer;
+let resumePromise;
+let pendingSound;
+let lastPlayedAt = -Infinity;
+
+function getContext() {
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextClass) return null;
+  if (context) return context;
+
+  context = new AudioContextClass();
+  masterGain = context.createGain();
+  masterGain.gain.value = 0.55;
+  masterGain.connect(context.destination);
+
+  noiseBuffer = context.createBuffer(1, Math.ceil(context.sampleRate * 0.02), context.sampleRate);
+  const samples = noiseBuffer.getChannelData(0);
+  for (let index = 0; index < samples.length; index += 1) {
+    samples[index] = (Math.random() * 2 - 1) * (1 - index / samples.length);
+  }
+  return context;
+}
+
+function scheduleSound(audioContext, profile, detail) {
+  const now = audioContext.currentTime;
+  const frequency = profile.frequency + Math.min(Math.max(detail, 0), 3) * 32;
+
+  const click = audioContext.createBufferSource();
+  const clickFilter = audioContext.createBiquadFilter();
+  const clickGain = audioContext.createGain();
+  click.buffer = noiseBuffer;
+  clickFilter.type = "highpass";
+  clickFilter.frequency.value = 1700;
+  clickFilter.Q.value = 0.7;
+  clickGain.gain.setValueAtTime(0.0001, now);
+  clickGain.gain.exponentialRampToValueAtTime(0.014 * profile.level, now + 0.0015);
+  clickGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.019);
+  click.connect(clickFilter);
+  clickFilter.connect(clickGain);
+  clickGain.connect(masterGain);
+  click.start(now);
+  click.stop(now + 0.021);
+
+  const tone = audioContext.createOscillator();
+  const toneGain = audioContext.createGain();
+  tone.type = "sine";
+  tone.frequency.setValueAtTime(frequency, now);
+  tone.frequency.exponentialRampToValueAtTime(frequency * 0.78, now + profile.duration);
+  toneGain.gain.setValueAtTime(0.0001, now);
+  toneGain.gain.exponentialRampToValueAtTime(0.0045 * profile.level, now + 0.004);
+  toneGain.gain.exponentialRampToValueAtTime(0.0001, now + profile.duration);
+  tone.connect(toneGain);
+  toneGain.connect(masterGain);
+  tone.start(now);
+  tone.stop(now + profile.duration + 0.004);
+}
+
+function play(kind = "tap", detail = 0) {
+  if (!enabled) return;
+  const timestamp = performance.now();
+  if (timestamp - lastPlayedAt < 55) return;
+  lastPlayedAt = timestamp;
+
+  const audioContext = getContext();
+  if (!audioContext) return;
+  const profile = profiles[kind] || profiles.tap;
+
+  if (audioContext.state !== "running") {
+    pendingSound = { profile, detail };
+    if (!resumePromise) {
+      resumePromise = audioContext.resume()
+        .then(() => {
+          resumePromise = undefined;
+          const sound = pendingSound;
+          pendingSound = undefined;
+          if (enabled && sound) scheduleSound(audioContext, sound.profile, sound.detail);
+        })
+        .catch((error) => {
+          resumePromise = undefined;
+          pendingSound = undefined;
+          console.warn("Portfolio interface audio could not resume.", error);
+        });
+    }
+    return;
+  }
+
+  scheduleSound(audioContext, profile, detail);
+}
+
+export const soundEffects = Object.freeze({
+  get enabled() {
+    return enabled;
+  },
+  setEnabled(value) {
+    enabled = Boolean(value);
+    localStorage.setItem(storageKey, enabled ? "on" : "off");
+  },
+  play,
+});

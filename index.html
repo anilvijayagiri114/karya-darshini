@@ -17,6 +17,7 @@
     />
     <link rel="stylesheet" href="/styles.css" />
     <script type="module" src="/app.js"></script>
+    <script type="module" src="/playground.js"></script>
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -61,9 +62,10 @@
         <a href="#experience"><span>03</span> Experience</a>
         <a href="#about"><span>04</span> About</a>
         <a href="#contact"><span>05</span> Contact</a>
+        <a href="#playground"><span>06</span> Playground</a>
       </nav>
       <div class="header-actions">
-        <button class="icon-button touch-sounds-toggle" type="button" aria-label="Turn touch sounds off" aria-pressed="true" title="Touch sounds on">
+        <button class="icon-button touch-sounds-toggle sound-toggle" type="button" aria-label="Turn sound on" aria-pressed="false" title="Sound off">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6l-5 4H4Z"/><path class="sound-wave" d="M16 9a5 5 0 0 1 0 6m3-9a9 9 0 0 1 0 12"/></svg>
         </button>
         <button class="icon-button theme-toggle" type="button" aria-label="Switch to dark theme" title="Switch theme">
@@ -82,6 +84,7 @@
       <a href="#skills">Skills <span>03</span></a>
       <a href="#experience">Experience <span>04</span></a>
       <a href="#contact">Contact <span>05</span></a>
+      <a href="#playground">Playground <span>06</span></a>
     </nav>
 
     <main id="main">
@@ -245,6 +248,26 @@
         </div>
       </section>
 
+      <section class="section-wrap section-block playground-section" id="playground" aria-labelledby="playground-title">
+        <div class="section-heading">
+          <div><p class="section-kicker">06 / INTERACTIVE ARCADE</p><h2 id="playground-title">THE <span class="muted-text">PLAYGROUND</span></h2></div>
+          <p class="section-intro">Take a break. Test your reflexes. Challenge your brain.</p>
+        </div>
+        <div class="playground-grid">
+          <article class="playground-card" data-game-card="reflex-rush"><div class="playground-card-top"><span>01 / REACTION</span><span class="game-difficulty">QUICK</span></div><div class="playground-card-copy"><h3>Reflex Rush</h3><p>Wait for the signal, then react as quickly as you can.</p></div><div class="playground-card-bottom"><span class="playground-best">BEST —</span><button type="button" data-launch-game="reflex-rush">PLAY NOW <span aria-hidden="true">↗</span></button></div></article>
+          <article class="playground-card" data-game-card="memory-matrix"><div class="playground-card-top"><span>02 / MEMORY</span><span class="game-difficulty">MEDIUM</span></div><div class="playground-card-copy"><h3>Memory Matrix</h3><p>Flip the tiles and find every matching pair before time runs out.</p></div><div class="playground-card-bottom"><span class="playground-best">BEST —</span><button type="button" data-launch-game="memory-matrix">PLAY NOW <span aria-hidden="true">↗</span></button></div></article>
+          <article class="playground-card" data-game-card="type-blitz"><div class="playground-card-top"><span>03 / TYPING</span><span class="game-difficulty">MEDIUM</span></div><div class="playground-card-copy"><h3>Type Blitz</h3><p>Type the full phrase accurately before the 30-second clock ends.</p></div><div class="playground-card-bottom"><span class="playground-best">BEST —</span><button type="button" data-launch-game="type-blitz">PLAY NOW <span aria-hidden="true">↗</span></button></div></article>
+          <article class="playground-card" data-game-card="number-ninja"><div class="playground-card-top"><span>04 / RECALL</span><span class="game-difficulty">MEDIUM</span></div><div class="playground-card-copy"><h3>Number Ninja</h3><p>Remember each growing number string and enter it without a mistake.</p></div><div class="playground-card-bottom"><span class="playground-best">BEST —</span><button type="button" data-launch-game="number-ninja">PLAY NOW <span aria-hidden="true">↗</span></button></div></article>
+          <article class="playground-card" data-game-card="sequence-sync"><div class="playground-card-top"><span>05 / PATTERN</span><span class="game-difficulty">MEDIUM</span></div><div class="playground-card-copy"><h3>Sequence Sync</h3><p>Watch the pads light up, then repeat the sequence from memory.</p></div><div class="playground-card-bottom"><span class="playground-best">BEST —</span><button type="button" data-launch-game="sequence-sync">PLAY NOW <span aria-hidden="true">↗</span></button></div></article>
+          <article class="playground-card" data-game-card="maze-runner"><div class="playground-card-top"><span>06 / NAVIGATION</span><span class="game-difficulty">CHALLENGING</span></div><div class="playground-card-copy"><h3>Maze Runner</h3><p>Find the exit through a fresh procedural maze using keys or the D-pad.</p></div><div class="playground-card-bottom"><span class="playground-best">BEST —</span><button type="button" data-launch-game="maze-runner">PLAY NOW <span aria-hidden="true">↗</span></button></div></article>
+          <article class="playground-card" data-game-card="pixel-pop"><div class="playground-card-top"><span>07 / PRECISION</span><span class="game-difficulty">QUICK</span></div><div class="playground-card-copy"><h3>Pixel Pop</h3><p>Pop the live targets, avoid decoys, and protect your three lives.</p></div><div class="playground-card-bottom"><span class="playground-best">BEST —</span><button type="button" data-launch-game="pixel-pop">PLAY NOW <span aria-hidden="true">↗</span></button></div></article>
+          <article class="playground-card" data-game-card="merge-lab"><div class="playground-card-top"><span>08 / PUZZLE</span><span class="game-difficulty">STRATEGIC</span></div><div class="playground-card-copy"><h3>Merge Lab</h3><p>Slide and merge matching tiles, build your score, and chase 2048.</p></div><div class="playground-card-bottom"><span class="playground-best">BEST —</span><button type="button" data-launch-game="merge-lab">PLAY NOW <span aria-hidden="true">↗</span></button></div></article>
+          <article class="playground-card" data-game-card="color-trap"><div class="playground-card-top"><span>09 / FOCUS</span><span class="game-difficulty">QUICK</span></div><div class="playground-card-copy"><h3>Color Trap</h3><p>Choose the ink color, not the word, before the timer runs down.</p></div><div class="playground-card-bottom"><span class="playground-best">BEST —</span><button type="button" data-launch-game="color-trap">PLAY NOW <span aria-hidden="true">↗</span></button></div></article>
+          <article class="playground-card" data-game-card="orbit-escape"><div class="playground-card-top"><span>10 / SURVIVAL</span><span class="game-difficulty">CHALLENGING</span></div><div class="playground-card-copy"><h3>Orbit Escape</h3><p>Dodge the incoming field of debris and stay in orbit as long as possible.</p></div><div class="playground-card-bottom"><span class="playground-best">BEST —</span><button type="button" data-launch-game="orbit-escape">PLAY NOW <span aria-hidden="true">↗</span></button></div></article>
+        </div>
+        <p class="playground-note">TEN SMALL CHALLENGES · NO DOWNLOADS · BEST SCORES SAVED ON THIS DEVICE</p>
+      </section>
+
       <section class="section-wrap contact-section" id="contact">
         <div class="contact-top"><p class="section-kicker">05 / CONTACT</p><span class="contact-orbit">✳</span></div>
         <h2>Have something<br />good to <span>build?</span></h2>
@@ -257,7 +280,7 @@
     <footer class="site-footer">
       <div class="footer-main">
         <div class="footer-brand"><a class="brand" href="#top"><span class="brand-mark">AV<span>.</span></span><span class="brand-name">Anil Kumar Vijayagiri</span></a><p>GenAI Engineer. Practical AI builder.<br />Always learning what’s next.</p></div>
-        <div class="footer-column"><span class="mono-label">EXPLORE</span><a href="#work">Selected work</a><a href="#skills">Toolkit</a><a href="#experience">Experience</a><a href="#arcade">Signal hunt</a></div>
+        <div class="footer-column"><span class="mono-label">EXPLORE</span><a href="#work">Selected work</a><a href="#skills">Toolkit</a><a href="#experience">Experience</a><a href="#arcade">Signal hunt</a><a href="#playground">The Playground</a></div>
         <div class="footer-column"><span class="mono-label">ELSEWHERE</span><a href="https://github.com/AnilKumarVijayagiri" target="_blank" rel="noreferrer">GitHub ↗</a><a href="https://www.linkedin.com/in/anil-kumar-vijayagiri-544099251/" target="_blank" rel="noreferrer">LinkedIn ↗</a><a href="mailto:anilvijayagiri154@gmail.com">Email ↗</a></div>
         <div class="footer-column footer-controls"><span class="mono-label">PLAY</span><button class="footer-game game-toggle" type="button" aria-pressed="false">Game mode <span class="game-state">OFF</span></button></div>
       </div>
@@ -274,6 +297,29 @@
       <div class="game-scoreline"><span>SCORE <b id="game-score">00</b></span><span>TIME <b id="game-time">15</b>s</span><span>BEST <b id="game-best">00</b></span></div>
       <div class="game-arena" id="game-arena"><span class="arena-prompt">PRESS START WHEN READY</span><button class="signal-target" id="signal-target" type="button" aria-label="Catch the signal" hidden>+</button></div>
       <div class="game-dialog-bottom"><p id="game-message" aria-live="polite">A quick reflex check. Mouse, touch, or keyboard — all welcome.</p><button class="button button-primary game-start" id="game-start" type="button">Start game <span>→</span></button></div>
+    </dialog>
+
+    <dialog class="playground-dialog" id="playground-dialog" aria-labelledby="playground-game-title">
+      <div class="playground-dialog-head">
+        <span class="mono-label">THE PLAYGROUND / <b id="playground-game-number">01</b></span>
+        <div class="playground-dialog-actions">
+          <button class="playground-sound-toggle sound-toggle" type="button" aria-label="Turn sound on" aria-pressed="false" title="Sound off"><span class="sound-state">OFF</span></button>
+          <button class="dialog-close playground-close" type="button" aria-label="Close game">×</button>
+        </div>
+      </div>
+      <div class="playground-dialog-copy"><h2 id="playground-game-title">Choose a game<span>.</span></h2><p id="playground-game-description">Pick a challenge to begin.</p></div>
+      <div class="playground-stats">
+        <div><span>SCORE</span><b id="playground-score">00</b></div>
+        <div><span>TIME</span><b id="playground-time">—</b></div>
+        <div><span>BEST</span><b id="playground-best">—</b></div>
+      </div>
+      <p class="playground-status" id="playground-status" role="status" aria-live="polite">Ready when you are.</p>
+      <div class="playground-board" id="playground-board" data-no-interface-sound></div>
+      <div class="playground-controls">
+        <div><button class="button button-primary" id="playground-start" type="button">Start game</button><button class="button button-outline" id="playground-pause" type="button" hidden>Pause</button></div>
+        <button class="button button-outline" id="playground-restart" type="button">Restart</button>
+      </div>
+      <p class="playground-controls-hint">KEYBOARD AND TOUCH CONTROLS ARE AVAILABLE IN EACH GAME</p>
     </dialog>
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
