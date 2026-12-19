@@ -129,6 +129,7 @@ updateSoundToggles();
 
 let recentTouchClick;
 const interactiveSelector = 'button, a[href], [role="button"], [role="tab"], input, textarea, select';
+const silentInteractionSelector = ".sound-toggle, .reading-progress, [data-no-interface-sound], [contenteditable='true']";
 
 function getSoundKind(target, control) {
   if (!control) return "tap";
@@ -139,26 +140,39 @@ function getSoundKind(target, control) {
   return kind;
 }
 
-document.addEventListener("pointerdown", (event) => {
-  if (event.pointerType !== "touch" || !(event.target instanceof Element)) return;
-  if (event.target.closest(".sound-toggle, .reading-progress, [data-no-interface-sound], [contenteditable='true']")) return;
+function playTouchSound(target) {
+  if (!(target instanceof Element) || target.closest(silentInteractionSelector)) return;
+  const control = target.closest(interactiveSelector);
+  soundEffects.play(getSoundKind(target, control));
+  const touch = { target, at: performance.now() };
+  recentTouchClick = touch;
+  window.setTimeout(() => {
+    if (recentTouchClick === touch) recentTouchClick = undefined;
+  }, 750);
+}
 
-  const control = event.target.closest(interactiveSelector);
-  soundEffects.play(getSoundKind(event.target, control));
-  if (control) recentTouchClick = { target: control, at: performance.now() };
+document.addEventListener("pointerdown", (event) => {
+  if (event.pointerType === "touch") playTouchSound(event.target);
 }, true);
+
+if (!window.PointerEvent) {
+  document.addEventListener("touchstart", (event) => playTouchSound(event.target), {
+    capture: true,
+    passive: true,
+  });
+}
 
 document.addEventListener("click", (event) => {
   if (!(event.target instanceof Element)) return;
+  if (event.target.closest(silentInteractionSelector)) return;
   const control = event.target.closest(interactiveSelector);
-  if (!control || control.closest(".sound-toggle, [data-no-interface-sound]")) return;
-
   if (event.detail > 0 && recentTouchClick && performance.now() - recentTouchClick.at < 750) {
     const touched = recentTouchClick.target;
+    const clicked = control || event.target;
     recentTouchClick = undefined;
-    if (touched === control || touched.contains(event.target) || control.contains(touched)) return;
+    if (touched === clicked || touched === event.target || touched.contains(event.target) || clicked.contains(touched)) return;
   }
-  soundEffects.play(getSoundKind(event.target, control));
+  if (control || event.detail > 0) soundEffects.play(getSoundKind(event.target, control));
 }, true);
 
 window.addEventListener("portfolio:sound-error", () => {
