@@ -49,9 +49,46 @@ function getContext() {
   }
 }
 
+function scheduleFootstep(audioContext, start, frequency, level) {
+  const impact = audioContext.createBufferSource();
+  const impactFilter = audioContext.createBiquadFilter();
+  const impactGain = audioContext.createGain();
+  impact.buffer = noiseBuffer;
+  impactFilter.type = "lowpass";
+  impactFilter.frequency.value = 1600;
+  impactFilter.Q.value = 0.7;
+  impactGain.gain.setValueAtTime(0.0001, start);
+  impactGain.gain.exponentialRampToValueAtTime(0.09 * level, start + 0.0015);
+  impactGain.gain.exponentialRampToValueAtTime(0.0001, start + 0.018);
+  impact.connect(impactFilter);
+  impactFilter.connect(impactGain);
+  impactGain.connect(masterGain);
+  impact.start(start);
+  impact.stop(start + 0.02);
+
+  const squeak = audioContext.createOscillator();
+  const squeakGain = audioContext.createGain();
+  squeak.type = "sine";
+  squeak.frequency.setValueAtTime(frequency * 0.82, start + 0.005);
+  squeak.frequency.exponentialRampToValueAtTime(frequency * 1.28, start + 0.03);
+  squeakGain.gain.setValueAtTime(0.0001, start + 0.005);
+  squeakGain.gain.exponentialRampToValueAtTime(0.022 * level, start + 0.009);
+  squeakGain.gain.exponentialRampToValueAtTime(0.0001, start + 0.031);
+  squeak.connect(squeakGain);
+  squeakGain.connect(masterGain);
+  squeak.start(start + 0.005);
+  squeak.stop(start + 0.034);
+}
+
 function scheduleSound(audioContext, profile, detail) {
   const now = audioContext.currentTime;
   const frequency = profile.frequency + Math.min(Math.max(detail, 0), 3) * 32;
+
+  if (profile === profiles.tap) {
+    scheduleFootstep(audioContext, now, frequency, profile.level);
+    scheduleFootstep(audioContext, now + 0.036, frequency * 1.08, profile.level * 0.76);
+    return;
+  }
 
   const click = audioContext.createBufferSource();
   const clickFilter = audioContext.createBiquadFilter();

@@ -64,11 +64,15 @@ function handleVisibility() {
 agent?.addEventListener("click", (event) => {
   if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   event.preventDefault();
-  window.scrollTo({ top: 0, behavior: reducedMotion.matches ? "instant" : "smooth" });
+  window.scrollTo({ top: 0, behavior: reducedMotion.matches ? "auto" : "smooth" });
 });
 
 document.addEventListener("visibilitychange", handleVisibility);
 window.addEventListener("pagehide", stop);
 window.addEventListener("pageshow", start);
-reducedMotion.addEventListener("change", scheduleUpdate);
+if (typeof reducedMotion.addEventListener === "function") {
+  reducedMotion.addEventListener("change", scheduleUpdate);
+} else {
+  reducedMotion.addListener(scheduleUpdate);
+}
 start();

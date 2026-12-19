@@ -1,6 +1,6 @@
 # Anil Kumar Vijayagiri — Portfolio
 
-Responsive single-page portfolio with light and dark themes, opt-in tactile interface sounds, the original Signal Hunt mini-game, and a ten-game Playground.
+Responsive, safe-area-aware single-page portfolio with light and dark themes, opt-in tactile interface sounds, the original Signal Hunt mini-game, and a ten-game Playground.
 
 ## Run locally
 
@@ -22,7 +22,7 @@ The downloadable resume is served from `public/Anil-Kumar-Vijayagiri-CV.pdf`. Co
 
 ## Sound and Playground
 
-Interface sounds are off until enabled with the sound button in the navigation. The preference is saved in `localStorage`; all effects are generated with one lazily created Web Audio context. Desktop controls, touch taps, navigation, and game events use short, distinct sounds; achievements get a quiet two-note accent. There are no audio files, background music, or scroll sounds.
+Interface sounds are off until enabled with the sound button in the navigation. The preference is saved in `localStorage`; all effects are generated with one lazily created Web Audio context. Basic taps use a soft, paired footstep-style click with a brief rising squeak; navigation and game events keep their distinct short sounds, and achievements get a quiet two-note accent. There are no audio files, background music, or scroll sounds.
 
 Open **The Playground** from the navigation, choose **Play Now**, then start the game. Best scores are saved in the current browser.
 
