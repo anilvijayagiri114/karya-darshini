@@ -270,7 +270,18 @@ progressControl.addEventListener("keydown", (event) => {
   else return;
   event.preventDefault();
 });
-window.addEventListener("scroll", updateReadingProgress, { passive: true });
+let lastScrollSoundAt = 0;
+let lastScrollSoundY = window.scrollY;
+window.addEventListener("scroll", () => {
+  updateReadingProgress();
+  const now = performance.now();
+  const scrollY = window.scrollY;
+  if (Math.abs(scrollY - lastScrollSoundY) >= 72 && now - lastScrollSoundAt >= 240) {
+    soundEffects.play("scroll");
+    lastScrollSoundAt = now;
+    lastScrollSoundY = scrollY;
+  }
+}, { passive: true });
 window.addEventListener("resize", updateReadingProgress);
 updateReadingProgress();
 

@@ -138,7 +138,13 @@ async function sendMessage(rawText) {
     pendingMessage.remove();
     if (!response.ok) {
       if (response.status === 503) setAssistantAvailability(false);
-      status.textContent = payload.error || "April couldn’t respond. Please try again.";
+      const providerErrors = {
+        API_KEY_REJECTED: "Gemini rejected the Vercel API key. Check GEMINI_API_KEY and redeploy.",
+        MODEL_UNAVAILABLE: "Gemini could not find the configured model. Check GEMINI_MODEL or unset it to use the default.",
+        QUOTA_OR_RATE_LIMIT: "Gemini’s quota or rate limit was reached. Check the API project’s usage and billing.",
+        PERMISSION_DENIED: "Gemini denied this request. Check the API key’s project and Generative Language API access.",
+      };
+      status.textContent = providerErrors[payload.code] || payload.error || "April couldn’t respond. Please try again.";
       return;
     }
     if (typeof payload.reply !== "string" || !payload.reply.trim()) {

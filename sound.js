@@ -1,6 +1,7 @@
 const storageKey = "anil-touch-sounds";
 const profiles = {
   tap: { frequency: 660, level: 1, duration: 0.034 },
+  scroll: { frequency: 470, level: 0.82, duration: 0.06 },
   navigation: { frequency: 720, level: 0.9, duration: 0.038 },
   control: { frequency: 590, level: 0.82, duration: 0.034 },
   toggle: { frequency: 540, level: 0.86, duration: 0.04 },
@@ -11,7 +12,7 @@ const profiles = {
   sequence: { frequency: 360, level: 0.76, duration: 0.07 },
 };
 
-let enabled = localStorage.getItem(storageKey) === "on";
+let enabled = localStorage.getItem(storageKey) !== "off";
 let context;
 let masterGain;
 let noiseBuffer;
@@ -58,7 +59,7 @@ function schedulePickup(audioContext, start, frequency, level) {
   impactFilter.frequency.value = 1400;
   impactFilter.Q.value = 0.8;
   impactGain.gain.setValueAtTime(0.0001, start);
-  impactGain.gain.exponentialRampToValueAtTime(0.085 * level, start + 0.0015);
+  impactGain.gain.exponentialRampToValueAtTime(0.035 * level, start + 0.0015);
   impactGain.gain.exponentialRampToValueAtTime(0.0001, start + 0.016);
   impact.connect(impactFilter);
   impactFilter.connect(impactGain);
@@ -71,13 +72,13 @@ function schedulePickup(audioContext, start, frequency, level) {
     const note = audioContext.createOscillator();
     const filter = audioContext.createBiquadFilter();
     const noteGain = audioContext.createGain();
-    note.type = "square";
+    note.type = "sine";
     note.frequency.setValueAtTime(frequency * ratio, noteStart);
     filter.type = "lowpass";
     filter.frequency.value = 2400;
     filter.Q.value = 0.7;
     noteGain.gain.setValueAtTime(0.0001, noteStart);
-    noteGain.gain.exponentialRampToValueAtTime(0.032 * level, noteStart + 0.003);
+    noteGain.gain.exponentialRampToValueAtTime(0.055 * level, noteStart + 0.003);
     noteGain.gain.exponentialRampToValueAtTime(0.0001, noteStart + 0.038);
     note.connect(filter);
     filter.connect(noteGain);
@@ -93,6 +94,22 @@ function scheduleSound(audioContext, profile, detail) {
 
   if (profile === profiles.tap) {
     schedulePickup(audioContext, now, frequency, profile.level);
+    return;
+  }
+
+  if (profile === profiles.scroll) {
+    const tone = audioContext.createOscillator();
+    const toneGain = audioContext.createGain();
+    tone.type = "sine";
+    tone.frequency.setValueAtTime(frequency, now);
+    tone.frequency.exponentialRampToValueAtTime(frequency * 0.82, now + profile.duration);
+    toneGain.gain.setValueAtTime(0.0001, now);
+    toneGain.gain.exponentialRampToValueAtTime(0.035 * profile.level, now + 0.004);
+    toneGain.gain.exponentialRampToValueAtTime(0.0001, now + profile.duration);
+    tone.connect(toneGain);
+    toneGain.connect(masterGain);
+    tone.start(now);
+    tone.stop(now + profile.duration + 0.004);
     return;
   }
 

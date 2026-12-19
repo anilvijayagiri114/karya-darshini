@@ -22,7 +22,7 @@ The downloadable resume is served from `public/Anil-Kumar-Vijayagiri-CV.pdf`. Co
 
 ## Sound and Playground
 
-Interface sounds are off until enabled with the sound button in the navigation. The preference is saved in `localStorage`; all effects are generated with one lazily created Web Audio context. Basic touch and scroll gestures trigger a short, ascending arcade pickup sound; navigation and game events keep their distinct short sounds, and achievements get a quiet two-note accent. There are no audio files or background music.
+Interface sounds are enabled by default and can be turned off with the sound button in the navigation. The preference is saved in `localStorage`; all effects are generated with one lazily created Web Audio context. Touch and scroll gestures trigger short sounds, including a sine-wave scroll cue; navigation and game events keep their distinct short sounds, and achievements get a quiet two-note accent. There are no audio files or background music.
 
 Open **The Playground** from the navigation, choose **Play Now**, then start the game. Best scores are saved in the current browser.
 

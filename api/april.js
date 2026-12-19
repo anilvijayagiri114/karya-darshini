@@ -149,8 +149,12 @@ export default async function handler(req, res) {
     }
 
     if (!response.ok) {
-      console.error(`[april-api] Gemini returned HTTP ${response.status} (${classifyProviderFailure(payload)}).`);
-      return sendError(res, 502, "April could not reach Gemini. Please try again shortly.");
+      const code = classifyProviderFailure(payload);
+      console.error(`[april-api] Gemini returned HTTP ${response.status} (${code}).`);
+      return res.status(502).json({
+        error: "April could not reach Gemini. Please try again shortly.",
+        code,
+      });
     }
 
     const reply = payload.candidates?.[0]?.content?.parts
