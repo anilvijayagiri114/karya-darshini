@@ -1,5 +1,6 @@
 const root = document.documentElement;
-const progressBar = document.querySelector("#reading-progress");
+const progressControl = document.querySelector(".reading-progress");
+const progressBar = document.querySelector("#reading-progress-fill");
 const toast = document.querySelector("#toast");
 const touchSoundsToggle = document.querySelector(".touch-sounds-toggle");
 const gameButtons = document.querySelectorAll(".game-toggle");
@@ -37,22 +38,24 @@ const bootProgress = document.querySelector("#boot-progress-bar");
 const bootCount = document.querySelector("#boot-count");
 const bootLabel = document.querySelector("#boot-progress-label");
 const bootStartedAt = performance.now();
+const bootDuration = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 5000;
 let bootValue = 0;
+let bootReady = document.readyState === "complete";
 let bootFinished = false;
-let bootFallbackTimer;
+let bootFinishTimer;
 const bootProgressTimer = setInterval(() => {
-  bootValue = Math.min(92, bootValue + Math.ceil(Math.random() * 7));
+  const elapsed = performance.now() - bootStartedAt;
+  bootValue = bootDuration ? Math.min(95, Math.floor((elapsed / bootDuration) * 95)) : 95;
   bootProgress.style.width = `${bootValue}%`;
   bootCount.textContent = String(bootValue).padStart(3, "0");
 }, 55);
 
 function finishBoot() {
-  if (bootFinished) return;
-  bootFinished = true;
-  clearTimeout(bootFallbackTimer);
-  clearInterval(bootProgressTimer);
-  const remaining = Math.max(0, 760 - (performance.now() - bootStartedAt));
-  setTimeout(() => {
+  if (!bootReady || bootFinished || bootFinishTimer) return;
+  const remaining = Math.max(0, bootDuration - (performance.now() - bootStartedAt));
+  bootFinishTimer = setTimeout(() => {
+    bootFinished = true;
+    clearInterval(bootProgressTimer);
     bootProgress.style.width = "100%";
     bootCount.textContent = "100";
     bootLabel.textContent = "Ready";
@@ -64,8 +67,17 @@ function finishBoot() {
   }, remaining);
 }
 
-window.addEventListener("load", finishBoot, { once: true });
-bootFallbackTimer = setTimeout(finishBoot, 2600);
+window.addEventListener("load", () => {
+  bootReady = true;
+  finishBoot();
+}, { once: true });
+setTimeout(() => {
+  if (!bootReady) {
+    bootReady = true;
+    finishBoot();
+  }
+}, 8000);
+if (bootReady) finishBoot();
 
 function showToast(message) {
   toast.textContent = message;
@@ -113,6 +125,18 @@ function playTouchSound() {
   contactFilter.connect(contactGain);
   contactGain.connect(audioContext.destination);
   contact.start(now);
+
+  const tick = audioContext.createOscillator();
+  const tickGain = audioContext.createGain();
+  tick.type = "square";
+  tick.frequency.setValueAtTime(470, now);
+  tickGain.gain.setValueAtTime(0.0001, now);
+  tickGain.gain.exponentialRampToValueAtTime(0.008, now + 0.004);
+  tickGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.032);
+  tick.connect(tickGain);
+  tickGain.connect(audioContext.destination);
+  tick.start(now);
+  tick.stop(now + 0.035);
 }
 
 function updateTouchSoundsToggle() {
@@ -188,11 +212,62 @@ menuToggle.addEventListener("click", () => {
   menuToggle.setAttribute("aria-label", opening ? "Close menu" : "Open menu");
 });
 
-window.addEventListener("scroll", () => {
+function updateReadingProgress() {
   const scrollable = document.documentElement.scrollHeight - window.innerHeight;
-  const progress = scrollable > 0 ? (window.scrollY / scrollable) * 100 : 0;
+  const progress = scrollable > 0 ? Math.min(100, Math.max(0, (window.scrollY / scrollable) * 100)) : 0;
+  const roundedProgress = Math.round(progress);
+  progressControl.style.setProperty("--progress", `${progress}%`);
+  progressControl.setAttribute("aria-valuenow", String(roundedProgress));
+  progressControl.setAttribute("aria-valuetext", `${roundedProgress}% of page read`);
   progressBar.style.width = `${progress}%`;
-}, { passive: true });
+}
+
+function scrubPage(ratio) {
+  const scrollable = document.documentElement.scrollHeight - window.innerHeight;
+  if (scrollable <= 0) return;
+  const scrollingElement = document.scrollingElement;
+  if (scrollingElement) {
+    scrollingElement.scrollTo({
+      top: Math.max(0, Math.min(1, ratio)) * scrollable,
+      behavior: "instant",
+    });
+    updateReadingProgress();
+  }
+}
+
+let progressDragging = false;
+progressControl.addEventListener("pointerdown", (event) => {
+  if (!event.isPrimary || event.button !== 0) return;
+  progressDragging = true;
+  progressControl.classList.add("is-dragging");
+  progressControl.setPointerCapture(event.pointerId);
+  scrubPage((event.clientX - progressControl.getBoundingClientRect().left) / progressControl.clientWidth);
+  event.preventDefault();
+});
+progressControl.addEventListener("pointermove", (event) => {
+  if (!progressDragging) return;
+  scrubPage((event.clientX - progressControl.getBoundingClientRect().left) / progressControl.clientWidth);
+});
+function stopProgressDragging() {
+  progressDragging = false;
+  progressControl.classList.remove("is-dragging");
+}
+progressControl.addEventListener("pointerup", stopProgressDragging);
+progressControl.addEventListener("pointercancel", stopProgressDragging);
+progressControl.addEventListener("keydown", (event) => {
+  const scrollable = document.documentElement.scrollHeight - window.innerHeight;
+  if (scrollable <= 0) return;
+  const current = window.scrollY / scrollable;
+  const steps = { ArrowRight: 0.01, ArrowUp: 0.01, ArrowLeft: -0.01, ArrowDown: -0.01, PageUp: -0.1, PageDown: 0.1 };
+  if (event.key === "Home") scrubPage(0);
+  else if (event.key === "End") scrubPage(1);
+  else if (steps[event.key]) scrubPage(current + steps[event.key]);
+  else return;
+  event.preventDefault();
+});
+window.addEventListener("scroll", updateReadingProgress, { passive: true });
+window.addEventListener("resize", updateReadingProgress);
+updateReadingProgress();
 
 let currentSection = "";
 const sectionObserver = new IntersectionObserver((entries) => {
