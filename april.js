@@ -60,7 +60,7 @@ function scheduleCharacterMotion(event) {
 
 function setAssistantAvailability(isAvailable, message = "") {
   available = isAvailable;
-  availability.textContent = isAvailable ? "OLLAMA CLOUD · SERVER-SIDE" : "SETUP REQUIRED";
+  availability.textContent = isAvailable ? "CLOUDFLARE AI · SERVER-SIDE" : "SETUP REQUIRED";
   input.disabled = !isAvailable || sending;
   sendButton.disabled = !isAvailable || sending;
   suggestionButtons.forEach((button) => {
@@ -104,10 +104,10 @@ async function checkAvailability() {
     if (payload.available) {
       setAssistantAvailability(true);
     } else {
-      setAssistantAvailability(false, "April’s Ollama Cloud connection is not configured. Add OLLAMA_API_KEY in Vercel and redeploy.");
+      setAssistantAvailability(false, "April’s Cloudflare Workers AI connection is not configured. Add CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN in Vercel and redeploy.");
     }
   } catch {
-    setAssistantAvailability(false, "April’s model API isn’t reachable here. Use the Vercel deployment with Ollama Cloud configured to chat.");
+    setAssistantAvailability(false, "April’s model API isn’t reachable here. Use the Vercel deployment with Cloudflare Workers AI configured to chat.");
   }
 }
 
@@ -139,17 +139,17 @@ async function sendMessage(rawText) {
     if (!response.ok) {
       if (response.status === 503) setAssistantAvailability(false);
       const providerErrors = {
-        OLLAMA_KEY_REJECTED: "Ollama Cloud rejected the API key. Check OLLAMA_API_KEY in Vercel and redeploy.",
-        OLLAMA_USAGE_REQUIRED: "Ollama Cloud requires account usage or credits. Check your Ollama plan.",
-        OLLAMA_ACCESS_DENIED: "Ollama Cloud denied access to this API key or model. Check its permissions and model access.",
-        OLLAMA_BAD_REQUEST: "Ollama Cloud rejected the request. Check OLLAMA_MODEL and the configured model format.",
-        OLLAMA_MODEL_UNAVAILABLE: "The configured Ollama Cloud model is unavailable. Check OLLAMA_MODEL or unset it to use the default.",
-        OLLAMA_RATE_LIMIT: "Ollama Cloud usage is limited. Check your account usage and plan.",
-        OLLAMA_PROVIDER_UNAVAILABLE: "Ollama Cloud is temporarily unavailable. Please try again shortly.",
-        OLLAMA_TIMEOUT: "Ollama Cloud took too long to respond. Please try again shortly.",
+        CLOUDFLARE_AUTH_REJECTED: "Cloudflare rejected the API token. Check its Workers AI permissions in Vercel.",
+        CLOUDFLARE_USAGE_REQUIRED: "Cloudflare Workers AI requires available usage allowance. Check your Workers AI usage and plan.",
+        CLOUDFLARE_ACCESS_DENIED: "Cloudflare denied access. Check the API token has Workers AI Read and Edit permissions.",
+        CLOUDFLARE_BAD_REQUEST: "Cloudflare Workers AI rejected the request. Check the configured model and request format.",
+        CLOUDFLARE_MODEL_UNAVAILABLE: "The configured Cloudflare AI model is unavailable. Check CLOUDFLARE_AI_MODEL or use the default.",
+        CLOUDFLARE_RATE_LIMIT: "Cloudflare Workers AI is rate limiting requests. Please wait and try again.",
+        CLOUDFLARE_PROVIDER_UNAVAILABLE: "Cloudflare Workers AI is temporarily unavailable. Please try again shortly.",
+        CLOUDFLARE_TIMEOUT: "Cloudflare Workers AI took too long to respond. Please try again shortly.",
       };
       status.textContent = providerErrors[payload.code]
-        || (payload.providerStatus ? `Ollama Cloud returned HTTP ${payload.providerStatus}. Check model access and account usage.` : "")
+        || (payload.providerStatus ? `Cloudflare Workers AI returned HTTP ${payload.providerStatus}. Check model access and account usage.` : "")
         || payload.error
         || "April couldn’t respond. Please try again.";
       return;

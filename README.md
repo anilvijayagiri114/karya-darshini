@@ -61,11 +61,12 @@ Until Supabase is configured, the clocks and scroll guide remain fully functiona
 
 ## April assistant
 
-April is an Ollama Cloud-backed portfolio chat with an original pixel-art character. Her eyes and head subtly follow pointer or touch movement and stay still when reduced motion is requested. Chat is served by the Vercel function at `/api/april`. The default model is `gemma4:31b`; `OLLAMA_MODEL` can override it. The API key remains on the server and is never included in browser code.
+April is a Cloudflare Workers AI-backed portfolio chat with an original pixel-art character. Her eyes and head subtly follow pointer or touch movement and stay still when reduced motion is requested. Chat is served by the Vercel function at `/api/april`. The default model is `@cf/meta/llama-3.1-8b-instruct-fast`; `CLOUDFLARE_AI_MODEL` can override it. Credentials remain on the server and are never included in browser code.
 
-1. Create an Ollama Cloud API key at [ollama.com/settings/keys](https://ollama.com/settings/keys).
-2. Add it to the linked Vercel project as `OLLAMA_API_KEY` for the environments you use. Never prefix it with `VITE_` or commit it to the repository.
-3. Optionally set `OLLAMA_MODEL` to a model available to your Ollama Cloud account. The default is `gemma4:31b`.
-4. Redeploy. April checks that the server key is configured before enabling chat.
+1. In the Cloudflare dashboard, open Workers AI and create a Workers AI API token. A custom token needs both `Workers AI - Read` and `Workers AI - Edit` permissions.
+2. Copy the Cloudflare account ID from the Workers AI dashboard.
+3. Add `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` to the linked Vercel project for the environments you use. Never prefix credentials with `VITE_` or commit them to the repository.
+4. Optionally set `CLOUDFLARE_AI_MODEL` to a model available to your account. The default is `@cf/meta/llama-3.1-8b-instruct-fast`.
+5. Redeploy. April checks that both server-side credentials are configured before enabling chat.
 
-The assistant sends the current conversation (up to ten short messages) to Ollama Cloud to generate replies. It does not save chat history. Visitors are told not to share sensitive information. The API applies input-size checks, a request timeout, same-origin validation, bot filtering, and a best-effort per-session request throttle. Vite’s static local server does not run Vercel functions, so April reports that the model API is unavailable there; test the complete chat on Vercel or with Vercel’s local development server and a server-side key.
+The assistant sends the current conversation (up to ten short messages) to Cloudflare Workers AI to generate replies. It does not save chat history. Visitors are told not to share sensitive information. The API applies input-size checks, a request timeout, same-origin validation, bot filtering, and a best-effort per-session request throttle. Workers AI has a daily free allocation; usage limits and model availability are controlled by Cloudflare. Vite’s static local server does not run Vercel functions, so April reports that the model API is unavailable there; test the complete chat on Vercel or with Vercel’s local development server and server-side credentials.
