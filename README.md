@@ -22,7 +22,7 @@ The downloadable resume is served from `public/Anil-Kumar-Vijayagiri-CV.pdf`. Co
 
 ## Sound and Playground
 
-Interface sounds are enabled by default and can be turned off with the sound button in the navigation. The preference is saved in `localStorage`; all effects are generated with one lazily created Web Audio context. Touch and scroll gestures trigger short sounds, including a sine-wave scroll cue; navigation and game events keep their distinct short sounds, and achievements get a quiet two-note accent. There are no audio files or background music.
+Interface sounds are enabled by default and can be turned off with the sound button in the navigation. The preference is saved in `localStorage`; all effects are generated with one lazily created Web Audio context. Touch and scroll gestures trigger short sounds, including a louder sine-wave tap and scroll cue; navigation and game events keep their distinct short sounds, and achievements get a quiet two-note accent. There are no audio files or background music.
 
 Open **The Playground** from the navigation, choose **Play Now**, then start the game. Best scores are saved in the current browser.
 
@@ -61,11 +61,11 @@ Until Supabase is configured, the clocks and scroll guide remain fully functiona
 
 ## April assistant
 
-April is a Gemini-backed portfolio chat with an original pixel-art character. Her eyes and head subtly follow pointer or touch movement and stay still when reduced motion is requested. Chat is served by the Vercel function at `/api/april`. The model is `gemini-3.8-flash` by default; `GEMINI_MODEL` can override it. April requests a low thinking level for faster replies. The API key remains on the server and is never included in browser code.
+April is an Ollama Cloud-backed portfolio chat with an original pixel-art character. Her eyes and head subtly follow pointer or touch movement and stay still when reduced motion is requested. Chat is served by the Vercel function at `/api/april`. The default model is `gemma4:31b`; `OLLAMA_MODEL` can override it. The API key remains on the server and is never included in browser code.
 
-1. Create a Gemini API key in Google AI Studio and restrict it to the Generative Language API.
-2. Add it to the linked Vercel project as `GEMINI_API_KEY` for the environments you use. Never prefix it with `VITE_` or commit it to the repository.
-3. Optionally set `GEMINI_MODEL` to a supported Gemini `generateContent` model.
-4. Redeploy. April checks the API configuration and enables chat only when the server key is available.
+1. Create an Ollama Cloud API key at [ollama.com/settings/keys](https://ollama.com/settings/keys).
+2. Add it to the linked Vercel project as `OLLAMA_API_KEY` for the environments you use. Never prefix it with `VITE_` or commit it to the repository.
+3. Optionally set `OLLAMA_MODEL` to a model available to your Ollama Cloud account. The default is `gemma4:31b`.
+4. Redeploy. April checks that the server key is configured before enabling chat.
 
-The assistant sends the current conversation (up to ten short messages) to Google Gemini to generate replies. It does not save chat history. Visitors are told not to share sensitive information. The API applies input-size checks, a short request timeout, same-origin validation, bot filtering, and a best-effort per-session request throttle. Vite’s static local server does not run Vercel functions, so April reports that the model API is unavailable there; test the complete chat on Vercel or with Vercel’s local development server and a server-side key.
+The assistant sends the current conversation (up to ten short messages) to Ollama Cloud to generate replies. It does not save chat history. Visitors are told not to share sensitive information. The API applies input-size checks, a request timeout, same-origin validation, bot filtering, and a best-effort per-session request throttle. Vite’s static local server does not run Vercel functions, so April reports that the model API is unavailable there; test the complete chat on Vercel or with Vercel’s local development server and a server-side key.

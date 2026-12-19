@@ -1,6 +1,6 @@
 import { isLikelyBot, isSameOriginRequest } from "../server/activity-api.js";
 
-const model = process.env.GEMINI_MODEL || "gemini-3.8-flash";
+const model = process.env.OLLAMA_MODEL || "gemma4:31b";
 const messageLimit = 1200;
 const historyLimit = 10;
 const totalHistoryLimit = 6000;
@@ -79,27 +79,28 @@ function allowRequest(sessionId) {
   return true;
 }
 
-function classifyProviderFailure(payload) {
-  const message = typeof payload?.error?.message === "string"
-    ? payload.error.message.toLowerCase()
-    : "";
-  if (/api key.*(invalid|not valid|rejected)|(?:invalid|not valid).*api key/.test(message)) {
-    return "API_KEY_REJECTED";
+function classifyProviderFailure(response, payload) {
+  const providerError = typeof payload?.error === "string"
+    ? payload.error
+    : typeof payload?.error?.message === "string" ? payload.error.message : "";
+  const message = providerError.toLowerCase();
+  if (response.status === 401 || response.status === 403 || /unauthori[sz]ed|invalid.*api key|api key.*invalid/.test(message)) {
+    return "OLLAMA_KEY_REJECTED";
   }
-  if (/model.*(not found|unsupported|not available)|(?:not found|unsupported).*model/.test(message)) {
-    return "MODEL_UNAVAILABLE";
+  if (response.status === 404 || /model.*(not found|unavailable)|(?:not found|unavailable).*model/.test(message)) {
+    return "OLLAMA_MODEL_UNAVAILABLE";
   }
-  if (/quota|rate limit|resource exhausted/.test(message)) {
-    return "QUOTA_OR_RATE_LIMIT";
+  if (response.status === 429 || /quota|rate limit|too many requests/.test(message)) {
+    return "OLLAMA_RATE_LIMIT";
   }
   const status = payload?.error?.status;
-  return typeof status === "string" && /^[A-Z_]{1,40}$/.test(status) ? status : "UNKNOWN";
+  return typeof status === "string" && /^[A-Z_]{1,40}$/.test(status) ? status : "OLLAMA_UNKNOWN";
 }
 
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   if (req.method === "GET") {
-    return res.status(200).json({ available: Boolean(process.env.GEMINI_API_KEY?.trim()) });
+    return res.status(200).json({ available: Boolean(process.env.OLLAMA_API_KEY?.trim()) });
   }
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
@@ -108,8 +109,8 @@ export default async function handler(req, res) {
   if (!isSameOriginRequest(req)) return sendError(res, 403, "Same-origin requests only.");
   if (isLikelyBot(req)) return sendError(res, 403, "Automated requests are not supported.");
 
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
-  if (!apiKey) return sendError(res, 503, "April’s Gemini connection is not configured yet. Please try again later.");
+  const apiKey = process.env.OLLAMA_API_KEY?.trim();
+  if (!apiKey) return sendError(res, 503, "April’s Ollama Cloud connection is not configured yet. Add OLLAMA_API_KEY in Vercel and redeploy.");
 
   const validated = validateMessages(parseBody(req.body));
   if (!validated) return sendError(res, 400, "Send up to ten recent messages; user messages must be under 1,200 characters.");
@@ -118,27 +119,31 @@ export default async function handler(req, res) {
     return sendError(res, 429, "April is receiving requests too quickly. Please wait a minute and try again.");
   }
 
-  if (!/^[a-zA-Z0-9._-]{1,80}$/.test(model)) {
-    console.error("[april-api] GEMINI_MODEL contains invalid characters.");
+  if (!/^[a-zA-Z0-9._:-]{1,120}$/.test(model)) {
+    console.error("[april-api] OLLAMA_MODEL contains invalid characters.");
     return sendError(res, 500, "April is temporarily unavailable.");
   }
 
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 20_000);
+  const timeout = setTimeout(() => controller.abort(), 30_000);
   try {
-    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+    const response = await fetch("https://ollama.com/api/chat", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "x-goog-api-key": apiKey,
+        Authorization: `Bearer ${apiKey}`,
       },
       body: JSON.stringify({
-        systemInstruction: { parts: [{ text: systemInstruction }] },
-        contents: validated.messages,
-        generationConfig: {
-          thinkingConfig: { thinkingLevel: "LOW" },
-          maxOutputTokens: 400,
-        },
+        model,
+        messages: [
+          { role: "system", content: systemInstruction },
+          ...validated.messages.map((message) => ({
+            role: message.role === "model" ? "assistant" : "user",
+            content: message.parts[0].text,
+          })),
+        ],
+        stream: false,
+        options: { num_predict: 400 },
       }),
       signal: controller.signal,
       cache: "no-store",
@@ -152,27 +157,27 @@ export default async function handler(req, res) {
     }
 
     if (!response.ok) {
-      const code = classifyProviderFailure(payload);
-      console.error(`[april-api] Gemini returned HTTP ${response.status} (${code}).`);
+      const code = classifyProviderFailure(response, payload);
+      console.error(`[april-api] Ollama Cloud returned HTTP ${response.status} (${code}).`);
       return res.status(502).json({
-        error: "April could not reach Gemini. Please try again shortly.",
+        error: "April could not reach Ollama Cloud. Please try again shortly.",
         code,
       });
     }
 
-    const reply = payload.candidates?.[0]?.content?.parts
-      ?.map((part) => typeof part.text === "string" ? part.text : "")
-      .join("")
-      .trim();
+    const reply = payload.message?.content?.trim();
     if (!reply || reply.length > 4000) {
       return sendError(res, 502, "April could not create a reply. Try rephrasing your question.");
     }
     return res.status(200).json({ reply });
   } catch (error) {
     if (error.name === "AbortError") {
-      return sendError(res, 504, "April took too long to respond. Please try again.");
+      return res.status(504).json({
+        error: "Ollama Cloud took too long to respond. Please try again.",
+        code: "OLLAMA_TIMEOUT",
+      });
     }
-    console.error("[april-api] Gemini request failed.");
+    console.error("[april-api] Ollama Cloud request failed.");
     return sendError(res, 502, "April is temporarily unavailable. Please try again shortly.");
   } finally {
     clearTimeout(timeout);

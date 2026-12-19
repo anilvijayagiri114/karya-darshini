@@ -1,4 +1,4 @@
-const storageKey = "anil-touch-sounds";
+const storageKey = "anil-touch-sounds-v2";
 const profiles = {
   tap: { frequency: 660, level: 1, duration: 0.034 },
   scroll: { frequency: 470, level: 0.82, duration: 0.06 },

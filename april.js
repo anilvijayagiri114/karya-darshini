@@ -60,7 +60,7 @@ function scheduleCharacterMotion(event) {
 
 function setAssistantAvailability(isAvailable, message = "") {
   available = isAvailable;
-  availability.textContent = isAvailable ? "GEMINI-POWERED · SERVER-SIDE" : "SETUP REQUIRED";
+  availability.textContent = isAvailable ? "OLLAMA CLOUD · SERVER-SIDE" : "SETUP REQUIRED";
   input.disabled = !isAvailable || sending;
   sendButton.disabled = !isAvailable || sending;
   suggestionButtons.forEach((button) => {
@@ -104,10 +104,10 @@ async function checkAvailability() {
     if (payload.available) {
       setAssistantAvailability(true);
     } else {
-      setAssistantAvailability(false, "April’s Gemini connection is not configured. Add GEMINI_API_KEY in Vercel and redeploy.");
+      setAssistantAvailability(false, "April’s Ollama Cloud connection is not configured. Add OLLAMA_API_KEY in Vercel and redeploy.");
     }
   } catch {
-    setAssistantAvailability(false, "April’s model API isn’t reachable here. Use the Vercel deployment with Gemini configured to chat.");
+    setAssistantAvailability(false, "April’s model API isn’t reachable here. Use the Vercel deployment with Ollama Cloud configured to chat.");
   }
 }
 
@@ -124,7 +124,7 @@ async function sendMessage(rawText) {
   setAssistantAvailability(available);
   const pendingMessage = appendMessage("model", "Thinking…", true);
   const controller = new AbortController();
-  const timeout = window.setTimeout(() => controller.abort(), 25_000);
+  const timeout = window.setTimeout(() => controller.abort(), 35_000);
 
   try {
     const response = await fetch(apiUrl, {
@@ -139,10 +139,10 @@ async function sendMessage(rawText) {
     if (!response.ok) {
       if (response.status === 503) setAssistantAvailability(false);
       const providerErrors = {
-        API_KEY_REJECTED: "Gemini rejected the Vercel API key. Check GEMINI_API_KEY and redeploy.",
-        MODEL_UNAVAILABLE: "Gemini could not find the configured model. Check GEMINI_MODEL or unset it to use the default.",
-        QUOTA_OR_RATE_LIMIT: "Gemini’s quota or rate limit was reached. Check the API project’s usage and billing.",
-        PERMISSION_DENIED: "Gemini denied this request. Check the API key’s project and Generative Language API access.",
+        OLLAMA_KEY_REJECTED: "Ollama Cloud rejected the API key. Check OLLAMA_API_KEY in Vercel and redeploy.",
+        OLLAMA_MODEL_UNAVAILABLE: "The configured Ollama Cloud model is unavailable. Check OLLAMA_MODEL or unset it to use the default.",
+        OLLAMA_RATE_LIMIT: "Ollama Cloud usage is limited. Check your account usage and plan.",
+        OLLAMA_TIMEOUT: "Ollama Cloud took too long to respond. Please try again shortly.",
       };
       status.textContent = providerErrors[payload.code] || payload.error || "April couldn’t respond. Please try again.";
       return;
