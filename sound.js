@@ -17,9 +17,8 @@ let context;
 let masterGain;
 let noiseBuffer;
 let resumePromise;
-let pendingSound;
-let lastPlayedAt = -Infinity;
-let audioUnavailable = false;
+let resumeContext;
+let pendingSounds = [];
 
 function reportAudioFailure(error) {
   console.warn("Portfolio interface audio could not start.", error);
@@ -28,26 +27,44 @@ function reportAudioFailure(error) {
 
 function getContext() {
   const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-  if (!AudioContextClass || audioUnavailable) return null;
+  if (!AudioContextClass) return null;
   if (context && context.state !== "closed") return context;
 
   try {
-    context = new AudioContextClass();
-    masterGain = context.createGain();
-    masterGain.gain.value = 0.9;
-    masterGain.connect(context.destination);
+    const audioContext = new AudioContextClass();
+    const gain = audioContext.createGain();
+    gain.gain.value = 0.95;
+    gain.connect(audioContext.destination);
 
-    noiseBuffer = context.createBuffer(1, Math.ceil(context.sampleRate * 0.02), context.sampleRate);
-    const samples = noiseBuffer.getChannelData(0);
+    const buffer = audioContext.createBuffer(1, Math.ceil(audioContext.sampleRate * 0.02), audioContext.sampleRate);
+    const samples = buffer.getChannelData(0);
     for (let index = 0; index < samples.length; index += 1) {
       samples[index] = (Math.random() * 2 - 1) * (1 - index / samples.length);
     }
-    return context;
+    context = audioContext;
+    masterGain = gain;
+    noiseBuffer = buffer;
+    audioContext.addEventListener("statechange", () => {
+      if (audioContext.state === "running") flushPendingSounds(audioContext);
+    });
+    return audioContext;
   } catch (error) {
-    audioUnavailable = true;
     reportAudioFailure(error);
     return null;
   }
+}
+
+function flushPendingSounds(audioContext) {
+  if (context !== audioContext || audioContext.state !== "running" || !enabled || pendingSounds.length === 0) return;
+  const sounds = pendingSounds;
+  pendingSounds = [];
+  sounds.forEach(({ profile, detail }) => {
+    try {
+      scheduleSound(audioContext, profile, detail);
+    } catch (error) {
+      reportAudioFailure(error);
+    }
+  });
 }
 
 function schedulePickup(audioContext, start, frequency, level) {
@@ -59,7 +76,7 @@ function schedulePickup(audioContext, start, frequency, level) {
   impactFilter.frequency.value = 1400;
   impactFilter.Q.value = 0.8;
   impactGain.gain.setValueAtTime(0.0001, start);
-  impactGain.gain.exponentialRampToValueAtTime(0.035 * level, start + 0.0015);
+  impactGain.gain.exponentialRampToValueAtTime(0.055 * level, start + 0.0015);
   impactGain.gain.exponentialRampToValueAtTime(0.0001, start + 0.016);
   impact.connect(impactFilter);
   impactFilter.connect(impactGain);
@@ -78,7 +95,7 @@ function schedulePickup(audioContext, start, frequency, level) {
     filter.frequency.value = 2400;
     filter.Q.value = 0.7;
     noteGain.gain.setValueAtTime(0.0001, noteStart);
-    noteGain.gain.exponentialRampToValueAtTime(0.09 * level, noteStart + 0.003);
+    noteGain.gain.exponentialRampToValueAtTime(0.16 * level, noteStart + 0.003);
     noteGain.gain.exponentialRampToValueAtTime(0.0001, noteStart + 0.038);
     note.connect(filter);
     filter.connect(noteGain);
@@ -104,7 +121,7 @@ function scheduleSound(audioContext, profile, detail) {
     tone.frequency.setValueAtTime(frequency, now);
     tone.frequency.exponentialRampToValueAtTime(frequency * 0.82, now + profile.duration);
     toneGain.gain.setValueAtTime(0.0001, now);
-    toneGain.gain.exponentialRampToValueAtTime(0.065 * profile.level, now + 0.004);
+    toneGain.gain.exponentialRampToValueAtTime(0.12 * profile.level, now + 0.004);
     toneGain.gain.exponentialRampToValueAtTime(0.0001, now + profile.duration);
     tone.connect(toneGain);
     toneGain.connect(masterGain);
@@ -121,7 +138,7 @@ function scheduleSound(audioContext, profile, detail) {
   clickFilter.frequency.value = 1700;
   clickFilter.Q.value = 0.7;
   clickGain.gain.setValueAtTime(0.0001, now);
-  clickGain.gain.exponentialRampToValueAtTime(0.05 * profile.level, now + 0.0015);
+  clickGain.gain.exponentialRampToValueAtTime(0.07 * profile.level, now + 0.0015);
   clickGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.019);
   click.connect(clickFilter);
   clickFilter.connect(clickGain);
@@ -135,7 +152,7 @@ function scheduleSound(audioContext, profile, detail) {
   tone.frequency.setValueAtTime(frequency, now);
   tone.frequency.exponentialRampToValueAtTime(frequency * 0.78, now + profile.duration);
   toneGain.gain.setValueAtTime(0.0001, now);
-  toneGain.gain.exponentialRampToValueAtTime(0.018 * profile.level, now + 0.004);
+  toneGain.gain.exponentialRampToValueAtTime(0.035 * profile.level, now + 0.004);
   toneGain.gain.exponentialRampToValueAtTime(0.0001, now + profile.duration);
   tone.connect(toneGain);
   toneGain.connect(masterGain);
@@ -162,34 +179,43 @@ function scheduleSound(audioContext, profile, detail) {
 
 function play(kind = "tap", detail = 0) {
   if (!enabled) return;
-  const timestamp = performance.now();
-  if (timestamp - lastPlayedAt < 55) return;
-  lastPlayedAt = timestamp;
-
   const audioContext = getContext();
   if (!audioContext) return;
   const profile = profiles[kind] || profiles.tap;
 
   if (audioContext.state !== "running") {
-    pendingSound = { profile, detail };
-    if (!resumePromise) {
-      resumePromise = audioContext.resume()
-        .then(() => {
-          resumePromise = undefined;
-          const sound = pendingSound;
-          pendingSound = undefined;
-          if (enabled && sound) scheduleSound(audioContext, sound.profile, sound.detail);
-        })
-        .catch((error) => {
-          resumePromise = undefined;
-          pendingSound = undefined;
-          reportAudioFailure(error);
-        });
+    pendingSounds.push({ profile, detail });
+    if (!resumePromise || resumeContext !== audioContext) {
+      resumeContext = audioContext;
+      try {
+        resumePromise = audioContext.resume()
+          .then(() => {
+            if (resumeContext !== audioContext) return;
+            resumePromise = undefined;
+            resumeContext = undefined;
+            flushPendingSounds(audioContext);
+          })
+          .catch((error) => {
+            if (resumeContext !== audioContext) return;
+            resumePromise = undefined;
+            resumeContext = undefined;
+            reportAudioFailure(error);
+          });
+      } catch (error) {
+        resumePromise = undefined;
+        resumeContext = undefined;
+        reportAudioFailure(error);
+      }
     }
     return;
   }
 
-  scheduleSound(audioContext, profile, detail);
+  flushPendingSounds(audioContext);
+  try {
+    scheduleSound(audioContext, profile, detail);
+  } catch (error) {
+    reportAudioFailure(error);
+  }
 }
 
 export const soundEffects = Object.freeze({
@@ -197,10 +223,11 @@ export const soundEffects = Object.freeze({
     return enabled;
   },
   get supported() {
-    return Boolean(window.AudioContext || window.webkitAudioContext) && !audioUnavailable;
+    return Boolean(window.AudioContext || window.webkitAudioContext);
   },
   setEnabled(value) {
-    enabled = Boolean(value) && Boolean(window.AudioContext || window.webkitAudioContext) && !audioUnavailable;
+    enabled = Boolean(value) && Boolean(window.AudioContext || window.webkitAudioContext);
+    if (!enabled) pendingSounds = [];
     localStorage.setItem(storageKey, enabled ? "on" : "off");
   },
   play,
