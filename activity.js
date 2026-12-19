@@ -82,7 +82,7 @@ function setDemoMode(enabled) {
   heatmapPeriod.textContent = demoMode ? "SAMPLE MAP · LAST 365 DAYS" : "LAST 365 DAYS · UTC";
   feedWindow.textContent = demoMode ? "SAMPLE · NOT LIVE" : "15 MIN GROUPS";
   privacyCopy.textContent = demoMode
-    ? "DEMO MODE: the map and feed below contain generated sample data, not visitor activity. No activity is collected in this browser preview. Live aggregate data requires the configured Supabase backend."
+    ? "Illustrative sample data, not live visitor activity. No activity is collected in this browser preview."
     : livePrivacyCopy;
   updateOptOutButton();
 }
@@ -304,13 +304,31 @@ function createDemoDashboard() {
   today.setUTCHours(0, 0, 0, 0);
   const firstDay = new Date(today);
   firstDay.setUTCDate(firstDay.getUTCDate() - 364);
+  let randomState = (Math.imul(today.getUTCFullYear(), 2654435761) + 1013904223) >>> 0;
+  const random = () => {
+    randomState = (Math.imul(randomState, 1664525) + 1013904223) >>> 0;
+    return randomState / 4294967296;
+  };
+  let working = false;
+  let streakDaysRemaining = 0;
   const days = Array.from({ length: 365 }, (_, index) => {
     const date = new Date(firstDay);
     date.setUTCDate(firstDay.getUTCDate() + index);
-    const dayNumber = Math.floor(date.getTime() / 86400000);
-    const seed = (Math.imul(dayNumber, 1664525) + 1013904223) >>> 0;
-    const activity = seed % 100;
-    const eventCount = activity < 22 ? 0 : Math.floor(((activity - 22) / 78) * 38) + 1;
+    const quietWeek = date.getUTCDay() === 0 && random() < 0.12;
+    if (quietWeek) {
+      working = false;
+      streakDaysRemaining = 7;
+    } else if (streakDaysRemaining === 0) {
+      if (working) {
+        working = false;
+        streakDaysRemaining = random() < 0.24 ? 7 + Math.floor(random() * 5) : 1 + Math.floor(random() * 4);
+      } else {
+        working = random() >= 0.18;
+        streakDaysRemaining = working ? 2 + Math.floor(random() * 6) : 5 + Math.floor(random() * 5);
+      }
+    }
+    streakDaysRemaining -= 1;
+    const eventCount = working ? 2 + Math.floor(random() * 37) : 0;
     return {
       date: date.toISOString().slice(0, 10),
       eventCount,
@@ -322,10 +340,8 @@ function createDemoDashboard() {
   });
   const totalEvents = days.reduce((total, day) => total + day.eventCount, 0);
   const busiest = days.reduce((best, day) => day.eventCount > best.eventCount ? day : best, days[0]);
-  let anchor = days.length - 1;
-  if (!days[anchor].eventCount) anchor -= 1;
   let currentStreak = 0;
-  for (let index = anchor; index >= 0 && days[index].eventCount > 0; index -= 1) {
+  for (let index = days.length - 1; index >= 0 && days[index].eventCount > 0; index -= 1) {
     currentStreak += 1;
   }
 
@@ -451,7 +467,7 @@ function clearDashboardData() {
 
 async function loadDashboard() {
   if (import.meta.env.DEV) {
-    renderDemoDashboard("DEMO DATA ONLY — generated sample values, not real visitor activity. Local development visits are not collected.");
+    renderDemoDashboard("Illustrative activity only · not live. Local development visits are not collected.");
     return;
   }
   if (loading || document.visibilityState === "hidden") return;
@@ -471,13 +487,13 @@ async function loadDashboard() {
 
     if (payload.configured === false
       || (response.status === 503 && /not configured/i.test(payload.error || ""))) {
-      renderDemoDashboard("DEMO DATA ONLY — generated sample values, not real visitor activity. Connect Supabase to enable live statistics.");
+      renderDemoDashboard("Illustrative activity only · not live.");
       return;
     }
 
     if (!response.ok) {
       if (demoMode) {
-        setConnectionState("demo", "DEMO DATA ONLY — generated sample values, not real visitor activity. The live service is unavailable; sample values remain until real data responds.");
+        setConnectionState("demo", "Illustrative activity only · not live. The analytics service is unavailable.");
         throw new Error(`Activity dashboard returned HTTP ${response.status}.`);
       }
       dashboard.dataset.activityState = "error";
@@ -500,7 +516,7 @@ async function loadDashboard() {
     dashboard.dataset.activityState = "error";
     liveLabel.textContent = "UNAVAILABLE";
     if (demoMode) {
-      setConnectionState("demo", "DEMO DATA ONLY — generated sample values, not real visitor activity. The live service could not be reached; sample values remain until real data responds.");
+      setConnectionState("demo", "Illustrative activity only · not live. The analytics service could not be reached.");
     } else {
       clearDashboardData();
       if (!connection.textContent.includes("not configured") && !connection.textContent.includes("unavailable")) {

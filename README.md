@@ -43,7 +43,7 @@ Open **The Playground** from the navigation, choose **Play Now**, then start the
 
 The world clocks use the browser's `Intl.DateTimeFormat` with IANA timezones and update locally; they require no external service. The Knowledge Graph progress rail uses the actual document scroll position.
 
-The activity dashboard is backed by Vercel serverless functions and Supabase PostgreSQL. During local development, and in production only when the API explicitly reports that Supabase is not configured, it displays deterministic sample values with a persistent **DEMO · NOT LIVE** indicator and explanatory privacy copy. Sample values are never sent to or mixed with the real analytics API. Transient API errors do not fall back to sample data.
+The activity dashboard is backed by Vercel serverless functions and Supabase PostgreSQL. During local development, and in production only when the API explicitly reports that Supabase is not configured, it displays deterministic illustrative values with irregular work streaks and occasional quiet weeks, clearly marked **DEMO · NOT LIVE**. Sample values are never sent to or mixed with the real analytics API. Transient API errors do not fall back to sample data.
 
 ### Connect real activity data
 
