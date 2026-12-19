@@ -34,7 +34,7 @@ function getContext() {
   try {
     context = new AudioContextClass();
     masterGain = context.createGain();
-    masterGain.gain.value = 0.72;
+    masterGain.gain.value = 0.9;
     masterGain.connect(context.destination);
 
     noiseBuffer = context.createBuffer(1, Math.ceil(context.sampleRate * 0.02), context.sampleRate);
@@ -78,7 +78,7 @@ function schedulePickup(audioContext, start, frequency, level) {
     filter.frequency.value = 2400;
     filter.Q.value = 0.7;
     noteGain.gain.setValueAtTime(0.0001, noteStart);
-    noteGain.gain.exponentialRampToValueAtTime(0.055 * level, noteStart + 0.003);
+    noteGain.gain.exponentialRampToValueAtTime(0.09 * level, noteStart + 0.003);
     noteGain.gain.exponentialRampToValueAtTime(0.0001, noteStart + 0.038);
     note.connect(filter);
     filter.connect(noteGain);
@@ -104,7 +104,7 @@ function scheduleSound(audioContext, profile, detail) {
     tone.frequency.setValueAtTime(frequency, now);
     tone.frequency.exponentialRampToValueAtTime(frequency * 0.82, now + profile.duration);
     toneGain.gain.setValueAtTime(0.0001, now);
-    toneGain.gain.exponentialRampToValueAtTime(0.035 * profile.level, now + 0.004);
+    toneGain.gain.exponentialRampToValueAtTime(0.065 * profile.level, now + 0.004);
     toneGain.gain.exponentialRampToValueAtTime(0.0001, now + profile.duration);
     tone.connect(toneGain);
     toneGain.connect(masterGain);
