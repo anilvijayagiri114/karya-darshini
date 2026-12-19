@@ -32,6 +32,41 @@ let bestScore = Number(localStorage.getItem("anil-signal-best") || 0);
 document.querySelector("#year").textContent = new Date().getFullYear();
 gameBest.textContent = String(bestScore).padStart(2, "0");
 
+const bootScreen = document.querySelector("#boot-screen");
+const bootProgress = document.querySelector("#boot-progress-bar");
+const bootCount = document.querySelector("#boot-count");
+const bootLabel = document.querySelector("#boot-progress-label");
+const bootStartedAt = performance.now();
+let bootValue = 0;
+let bootFinished = false;
+let bootFallbackTimer;
+const bootProgressTimer = setInterval(() => {
+  bootValue = Math.min(92, bootValue + Math.ceil(Math.random() * 7));
+  bootProgress.style.width = `${bootValue}%`;
+  bootCount.textContent = String(bootValue).padStart(3, "0");
+}, 55);
+
+function finishBoot() {
+  if (bootFinished) return;
+  bootFinished = true;
+  clearTimeout(bootFallbackTimer);
+  clearInterval(bootProgressTimer);
+  const remaining = Math.max(0, 760 - (performance.now() - bootStartedAt));
+  setTimeout(() => {
+    bootProgress.style.width = "100%";
+    bootCount.textContent = "100";
+    bootLabel.textContent = "Ready";
+    setTimeout(() => {
+      bootScreen.classList.add("boot-screen-exit");
+      bootScreen.setAttribute("aria-hidden", "true");
+      setTimeout(() => bootScreen.remove(), 500);
+    }, 140);
+  }, remaining);
+}
+
+window.addEventListener("load", finishBoot, { once: true });
+bootFallbackTimer = setTimeout(finishBoot, 2600);
+
 function showToast(message) {
   toast.textContent = message;
   toast.classList.add("show");
@@ -46,19 +81,38 @@ function playTouchSound() {
   audioContext ??= new AudioContextClass();
   if (audioContext.state === "suspended") void audioContext.resume();
 
-  const oscillator = audioContext.createOscillator();
-  const gain = audioContext.createGain();
   const now = audioContext.currentTime;
-  oscillator.type = "sine";
-  oscillator.frequency.setValueAtTime(660, now);
-  oscillator.frequency.exponentialRampToValueAtTime(520, now + 0.045);
-  gain.gain.setValueAtTime(0.0001, now);
-  gain.gain.exponentialRampToValueAtTime(0.016, now + 0.008);
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.05);
-  oscillator.connect(gain);
-  gain.connect(audioContext.destination);
-  oscillator.start(now);
-  oscillator.stop(now + 0.05);
+  const thump = audioContext.createOscillator();
+  const thumpGain = audioContext.createGain();
+  thump.type = "triangle";
+  thump.frequency.setValueAtTime(112 + Math.random() * 12, now);
+  thump.frequency.exponentialRampToValueAtTime(62, now + 0.09);
+  thumpGain.gain.setValueAtTime(0.0001, now);
+  thumpGain.gain.exponentialRampToValueAtTime(0.045, now + 0.008);
+  thumpGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.095);
+  thump.connect(thumpGain);
+  thumpGain.connect(audioContext.destination);
+  thump.start(now);
+  thump.stop(now + 0.1);
+
+  const noiseBuffer = audioContext.createBuffer(1, Math.ceil(audioContext.sampleRate * 0.045), audioContext.sampleRate);
+  const noiseData = noiseBuffer.getChannelData(0);
+  for (let index = 0; index < noiseData.length; index += 1) {
+    noiseData[index] = (Math.random() * 2 - 1) * (1 - index / noiseData.length);
+  }
+  const contact = audioContext.createBufferSource();
+  const contactFilter = audioContext.createBiquadFilter();
+  const contactGain = audioContext.createGain();
+  contact.buffer = noiseBuffer;
+  contactFilter.type = "lowpass";
+  contactFilter.frequency.value = 620;
+  contactGain.gain.setValueAtTime(0.0001, now);
+  contactGain.gain.exponentialRampToValueAtTime(0.018, now + 0.006);
+  contactGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.045);
+  contact.connect(contactFilter);
+  contactFilter.connect(contactGain);
+  contactGain.connect(audioContext.destination);
+  contact.start(now);
 }
 
 function updateTouchSoundsToggle() {
