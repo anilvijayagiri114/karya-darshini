@@ -84,15 +84,19 @@ function classifyProviderFailure(response, payload) {
     ? payload.error
     : typeof payload?.error?.message === "string" ? payload.error.message : "";
   const message = providerError.toLowerCase();
-  if (response.status === 401 || response.status === 403 || /unauthori[sz]ed|invalid.*api key|api key.*invalid/.test(message)) {
+  if (response.status === 401 || /unauthori[sz]ed|invalid.*api key|api key.*invalid/.test(message)) {
     return "OLLAMA_KEY_REJECTED";
   }
+  if (response.status === 402) return "OLLAMA_USAGE_REQUIRED";
+  if (response.status === 403) return "OLLAMA_ACCESS_DENIED";
+  if (response.status === 400) return "OLLAMA_BAD_REQUEST";
   if (response.status === 404 || /model.*(not found|unavailable)|(?:not found|unavailable).*model/.test(message)) {
     return "OLLAMA_MODEL_UNAVAILABLE";
   }
   if (response.status === 429 || /quota|rate limit|too many requests/.test(message)) {
     return "OLLAMA_RATE_LIMIT";
   }
+  if (response.status >= 500) return "OLLAMA_PROVIDER_UNAVAILABLE";
   const status = payload?.error?.status;
   return typeof status === "string" && /^[A-Z_]{1,40}$/.test(status) ? status : "OLLAMA_UNKNOWN";
 }
@@ -162,6 +166,7 @@ export default async function handler(req, res) {
       return res.status(502).json({
         error: "April could not reach Ollama Cloud. Please try again shortly.",
         code,
+        providerStatus: response.status,
       });
     }
 

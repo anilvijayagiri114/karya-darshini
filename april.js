@@ -140,11 +140,18 @@ async function sendMessage(rawText) {
       if (response.status === 503) setAssistantAvailability(false);
       const providerErrors = {
         OLLAMA_KEY_REJECTED: "Ollama Cloud rejected the API key. Check OLLAMA_API_KEY in Vercel and redeploy.",
+        OLLAMA_USAGE_REQUIRED: "Ollama Cloud requires account usage or credits. Check your Ollama plan.",
+        OLLAMA_ACCESS_DENIED: "Ollama Cloud denied access to this API key or model. Check its permissions and model access.",
+        OLLAMA_BAD_REQUEST: "Ollama Cloud rejected the request. Check OLLAMA_MODEL and the configured model format.",
         OLLAMA_MODEL_UNAVAILABLE: "The configured Ollama Cloud model is unavailable. Check OLLAMA_MODEL or unset it to use the default.",
         OLLAMA_RATE_LIMIT: "Ollama Cloud usage is limited. Check your account usage and plan.",
+        OLLAMA_PROVIDER_UNAVAILABLE: "Ollama Cloud is temporarily unavailable. Please try again shortly.",
         OLLAMA_TIMEOUT: "Ollama Cloud took too long to respond. Please try again shortly.",
       };
-      status.textContent = providerErrors[payload.code] || payload.error || "April couldn’t respond. Please try again.";
+      status.textContent = providerErrors[payload.code]
+        || (payload.providerStatus ? `Ollama Cloud returned HTTP ${payload.providerStatus}. Check model access and account usage.` : "")
+        || payload.error
+        || "April couldn’t respond. Please try again.";
       return;
     }
     if (typeof payload.reply !== "string" || !payload.reply.trim()) {

@@ -128,7 +128,7 @@ document.querySelectorAll(".sound-toggle").forEach((button) => button.addEventLi
 updateSoundToggles();
 
 let recentTouchClick;
-const interactiveSelector = 'button, a[href], [role="button"], [role="tab"], input[type="checkbox"], input[type="radio"], select';
+const interactiveSelector = 'button, a[href], [role="button"], [role="tab"], input, textarea, select';
 
 function getSoundKind(target, control) {
   if (!control) return "tap";
@@ -141,7 +141,7 @@ function getSoundKind(target, control) {
 
 document.addEventListener("pointerdown", (event) => {
   if (event.pointerType !== "touch" || !(event.target instanceof Element)) return;
-  if (event.target.closest(".sound-toggle, .reading-progress, [data-no-interface-sound], input, textarea, select, [contenteditable='true']")) return;
+  if (event.target.closest(".sound-toggle, .reading-progress, [data-no-interface-sound], [contenteditable='true']")) return;
 
   const control = event.target.closest(interactiveSelector);
   soundEffects.play(getSoundKind(event.target, control));
