@@ -15,10 +15,48 @@ const messageLimit = 1200;
 const historyLimit = 10;
 const historyCharactersLimit = 6000;
 const sessionId = crypto.randomUUID();
+const pixelCharacters = [...document.querySelectorAll(".april-character")];
+const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 let conversation = [];
 let available = false;
 let sending = false;
+let pointerPosition;
+let characterFrame = 0;
+
+function resetCharacterMotion() {
+  pointerPosition = undefined;
+  pixelCharacters.forEach((character) => {
+    ["--april-gaze-x", "--april-gaze-y", "--april-head-x", "--april-head-y", "--april-head-tilt"]
+      .forEach((property) => character.style.removeProperty(property));
+  });
+}
+
+function updateCharacterMotion() {
+  characterFrame = 0;
+  if (!pointerPosition || motionPreference.matches) return;
+
+  pixelCharacters.forEach((character) => {
+    const bounds = character.getBoundingClientRect();
+    if (!bounds.width || !bounds.height) return;
+
+    const scaleX = bounds.width * 4;
+    const scaleY = bounds.height * 4;
+    const gazeX = Math.max(-1, Math.min(1, (pointerPosition.x - bounds.left - bounds.width / 2) / scaleX));
+    const gazeY = Math.max(-1, Math.min(1, (pointerPosition.y - bounds.top - bounds.height / 2) / scaleY));
+    character.style.setProperty("--april-gaze-x", `${gazeX * 1.1}px`);
+    character.style.setProperty("--april-gaze-y", `${gazeY * 0.8}px`);
+    character.style.setProperty("--april-head-x", `${gazeX * 1.2}px`);
+    character.style.setProperty("--april-head-y", `${gazeY * 0.7}px`);
+    character.style.setProperty("--april-head-tilt", `${gazeX * 2.2}deg`);
+  });
+}
+
+function scheduleCharacterMotion(event) {
+  if (motionPreference.matches) return;
+  pointerPosition = { x: event.clientX, y: event.clientY };
+  if (!characterFrame) characterFrame = window.requestAnimationFrame(updateCharacterMotion);
+}
 
 function setAssistantAvailability(isAvailable, message = "") {
   available = isAvailable;
@@ -128,7 +166,10 @@ launcher.addEventListener("click", () => {
   panel.hidden = !opening;
   launcher.setAttribute("aria-expanded", String(opening));
   launcher.setAttribute("aria-label", opening ? "Close April assistant" : "Open April assistant");
-  if (opening) closeButton.focus({ preventScroll: true });
+  if (opening) {
+    closeButton.focus({ preventScroll: true });
+    if (pointerPosition && !characterFrame) characterFrame = window.requestAnimationFrame(updateCharacterMotion);
+  }
 });
 
 closeButton.addEventListener("click", () => {
@@ -155,6 +196,12 @@ form.addEventListener("submit", (event) => {
 suggestionButtons.forEach((button) => {
   button.addEventListener("click", () => sendMessage(button.dataset.aprilPrompt || ""));
 });
+
+if (!motionPreference.matches) {
+  document.addEventListener("pointermove", scheduleCharacterMotion, { passive: true });
+  document.addEventListener("pointerdown", scheduleCharacterMotion, { passive: true });
+  window.addEventListener("blur", resetCharacterMotion);
+}
 
 setAssistantAvailability(false);
 checkAvailability();

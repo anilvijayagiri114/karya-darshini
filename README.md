@@ -61,7 +61,7 @@ Until Supabase is configured, the clocks and scroll guide remain fully functiona
 
 ## April assistant
 
-April is a Gemini-backed portfolio chat, served by the Vercel function at `/api/april`. The model is `gemini-3.8-flash` by default; `GEMINI_MODEL` can override it. The API key remains on the server and is never included in browser code.
+April is a Gemini-backed portfolio chat with an original pixel-art character. Her eyes and head subtly follow pointer or touch movement and stay still when reduced motion is requested. Chat is served by the Vercel function at `/api/april`. The model is `gemini-3.8-flash` by default; `GEMINI_MODEL` can override it. The API key remains on the server and is never included in browser code.
 
 1. Create a Gemini API key in Google AI Studio and restrict it to the Generative Language API.
 2. Add it to the linked Vercel project as `GEMINI_API_KEY` for the environments you use. Never prefix it with `VITE_` or commit it to the repository.

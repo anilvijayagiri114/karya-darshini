@@ -2428,13 +2428,50 @@ html[data-theme="dark"] {
 }
 .april-avatar svg,
 .april-launcher-icon svg {
-  width: 22px;
-  height: 22px;
+  width: 30px;
+  height: 30px;
   fill: none;
   stroke: currentColor;
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-width: 1.5;
+}
+.april-avatar svg.april-character,
+.april-launcher-icon svg.april-character {
+  width: 100%;
+  height: 100%;
+  padding: 2px;
+  fill: none;
+  stroke: none;
+  image-rendering: pixelated;
+}
+.april-character rect {
+  stroke: none;
+}
+.april-character .april-hair { fill: #241d2a; }
+.april-character .april-hair-highlight { fill: #62465f; }
+.april-character .april-skin { fill: #e4ad8c; }
+.april-character .april-skin-shadow { fill: #c47d68; }
+.april-character .april-eye-white { fill: #fff3e5; }
+.april-character .april-eye-pupil { fill: #241d2a; }
+.april-character .april-blush { fill: #dc8080; }
+.april-character .april-lip { fill: #9e4b5c; }
+.april-character .april-earring { fill: #e9c276; }
+.april-character .april-accent { fill: #e11d48; }
+.april-character .april-neck-skin { fill: #d99a7b; }
+.april-character .april-jacket { fill: #b91c3b; }
+.april-character .april-jacket-light { fill: #ef5264; }
+.april-character .april-jacket-dark { fill: #78172e; }
+.april-character .april-shirt { fill: #f3d9c4; }
+.april-character .april-head {
+  transform: translate(var(--april-head-x, 0px), var(--april-head-y, 0px)) rotate(var(--april-head-tilt, 0deg));
+  transform-box: view-box;
+  transform-origin: 50% 72%;
+  transition: transform 110ms ease-out;
+}
+.april-character .april-pupils {
+  transform: translate(var(--april-gaze-x, 0px), var(--april-gaze-y, 0px));
+  transition: transform 70ms ease-out;
 }
 .april-identity > span:last-child {
   display: grid;
@@ -2678,8 +2715,11 @@ html[data-theme="dark"] {
 }
 @media (prefers-reduced-motion: reduce) {
   .april-panel,
-  .april-launcher {
+  .april-launcher,
+  .april-character .april-head,
+  .april-character .april-pupils {
     animation: none;
+    transform: none;
     transition: none;
   }
 }

@@ -79,6 +79,23 @@ function allowRequest(sessionId) {
   return true;
 }
 
+function classifyProviderFailure(payload) {
+  const message = typeof payload?.error?.message === "string"
+    ? payload.error.message.toLowerCase()
+    : "";
+  if (/api key.*(invalid|not valid|rejected)|(?:invalid|not valid).*api key/.test(message)) {
+    return "API_KEY_REJECTED";
+  }
+  if (/model.*(not found|unsupported|not available)|(?:not found|unsupported).*model/.test(message)) {
+    return "MODEL_UNAVAILABLE";
+  }
+  if (/quota|rate limit|resource exhausted/.test(message)) {
+    return "QUOTA_OR_RATE_LIMIT";
+  }
+  const status = payload?.error?.status;
+  return typeof status === "string" && /^[A-Z_]{1,40}$/.test(status) ? status : "UNKNOWN";
+}
+
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   if (req.method === "GET") {
@@ -124,12 +141,18 @@ export default async function handler(req, res) {
       cache: "no-store",
     });
 
+    let payload;
+    try {
+      payload = await response.json();
+    } catch (error) {
+      if (response.ok) throw error;
+    }
+
     if (!response.ok) {
-      console.error(`[april-api] Gemini returned HTTP ${response.status}.`);
+      console.error(`[april-api] Gemini returned HTTP ${response.status} (${classifyProviderFailure(payload)}).`);
       return sendError(res, 502, "April could not reach Gemini. Please try again shortly.");
     }
 
-    const payload = await response.json();
     const reply = payload.candidates?.[0]?.content?.parts
       ?.map((part) => typeof part.text === "string" ? part.text : "")
       .join("")
