@@ -1011,13 +1011,13 @@ main,
   background: var(--accent);
   box-shadow: 0 0 12px var(--accent);
 }
-.progress-aircraft {
+.progress-bot {
   position: absolute;
   top: 50%;
   left: var(--progress);
   display: grid;
-  width: 16px;
-  height: 16px;
+  width: 20px;
+  height: 20px;
   place-items: center;
   border: 1px solid var(--accent);
   border-radius: 50%;
@@ -1026,11 +1026,14 @@ main,
   transform: translate(-50%, -50%);
   pointer-events: none;
 }
-.progress-aircraft svg {
-  width: 10px;
-  height: 10px;
-  fill: var(--accent);
-  transform: rotate(90deg);
+.progress-bot svg {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 @media (max-width: 900px) {
