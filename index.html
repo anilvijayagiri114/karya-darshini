@@ -18,6 +18,9 @@
     <link rel="stylesheet" href="/styles.css" />
     <script type="module" src="/app.js"></script>
     <script type="module" src="/playground.js"></script>
+    <script type="module" src="/knowledge-progress.js"></script>
+    <script type="module" src="/world-clocks.js"></script>
+    <script type="module" src="/activity.js"></script>
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -37,6 +40,30 @@
       </span>
     </div>
     <div class="custom-cursor" aria-hidden="true"><span></span></div>
+    <aside class="knowledge-progress" aria-label="Knowledge graph page progress">
+      <svg class="knowledge-progress-network" viewBox="0 0 28 360" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M14 8 8 54 18 105 9 157 19 207 10 258 17 309 14 352" />
+        <path d="M8 54 22 78 18 105M9 157 22 181 19 207M10 258 22 282 17 309" />
+        <circle data-graph-node="0" cx="14" cy="8" r="3" />
+        <circle data-graph-node="1" cx="8" cy="54" r="3" />
+        <circle data-graph-node="2" cx="18" cy="105" r="3" />
+        <circle data-graph-node="3" cx="9" cy="157" r="3" />
+        <circle data-graph-node="4" cx="19" cy="207" r="3" />
+        <circle data-graph-node="5" cx="10" cy="258" r="3" />
+        <circle data-graph-node="6" cx="17" cy="309" r="3" />
+        <circle data-graph-node="7" cx="14" cy="352" r="3" />
+        <circle data-graph-branch="0" cx="22" cy="78" r="2" />
+        <circle data-graph-branch="1" cx="22" cy="181" r="2" />
+        <circle data-graph-branch="2" cx="22" cy="282" r="2" />
+      </svg>
+      <a class="knowledge-progress-agent" id="knowledge-progress-agent" href="#top" data-progress="0" aria-label="Knowledge graph progress 0 percent. Return to top." title="0% explored">
+        <svg viewBox="0 0 32 32" aria-hidden="true">
+          <path d="m8 8 15 4-5 13-11-8 1-9Zm0 0 10 17m5-13L7 17" />
+          <circle cx="8" cy="8" r="3" /><circle cx="23" cy="12" r="3" /><circle cx="18" cy="25" r="3" /><circle cx="7" cy="17" r="3" />
+        </svg>
+      </a>
+      <p class="knowledge-progress-complete" id="knowledge-progress-complete" role="status" aria-live="polite" hidden>You’ve explored my neural universe.</p>
+    </aside>
     <div class="boot-screen" id="boot-screen" role="status" aria-live="polite" aria-label="Loading Anil Kumar Vijayagiri portfolio">
       <div class="boot-content">
         <div class="boot-monogram" aria-hidden="true">A<span>K</span>V</div>
@@ -63,6 +90,7 @@
         <a href="#about"><span>04</span> About</a>
         <a href="#contact"><span>05</span> Contact</a>
         <a href="#playground"><span>06</span> Playground</a>
+        <a href="#global-activity"><span>07</span> Global activity</a>
       </nav>
       <div class="header-actions">
         <button class="icon-button touch-sounds-toggle sound-toggle" type="button" aria-label="Turn sound on" aria-pressed="false" title="Sound off">
@@ -85,6 +113,7 @@
       <a href="#experience">Experience <span>04</span></a>
       <a href="#contact">Contact <span>05</span></a>
       <a href="#playground">Playground <span>06</span></a>
+      <a href="#global-activity">Global activity <span>07</span></a>
     </nav>
 
     <main id="main">
@@ -266,6 +295,68 @@
           <article class="playground-card" data-game-card="orbit-escape"><div class="playground-card-top"><span>10 / SURVIVAL</span><span class="game-difficulty">CHALLENGING</span></div><div class="playground-card-copy"><h3>Orbit Escape</h3><p>Dodge the incoming field of debris and stay in orbit as long as possible.</p></div><div class="playground-card-bottom"><span class="playground-best">BEST —</span><button type="button" data-launch-game="orbit-escape">PLAY NOW <span aria-hidden="true">↗</span></button></div></article>
         </div>
         <p class="playground-note">TEN SMALL CHALLENGES · NO DOWNLOADS · BEST SCORES SAVED ON THIS DEVICE</p>
+      </section>
+
+      <section class="section-wrap section-block intelligence-section" id="global-activity" aria-labelledby="intelligence-title">
+        <div class="section-heading">
+          <div><p class="section-kicker">07 / GLOBAL ACTIVITY</p><h2 id="intelligence-title">GLOBAL ACTIVITY<br /><span class="muted-text">INTELLIGENCE</span></h2></div>
+          <p class="section-intro">A privacy-first view of local time and real portfolio activity.</p>
+        </div>
+
+        <div class="world-clock-grid" id="world-clock-grid" aria-label="World clocks">
+          <article class="world-clock" data-timezone="Asia/Kolkata" data-city="Hyderabad" data-country="India">
+            <div class="world-clock-heading"><h3>Hyderabad</h3><span>INDIA</span></div><p class="world-clock-time">--:--:--</p><div class="world-clock-meta"><time class="world-clock-date">Loading local date</time><span class="world-clock-zone">Asia/Kolkata</span></div><span class="world-clock-daypart">LOCAL TIME</span>
+          </article>
+          <article class="world-clock" data-timezone="America/Los_Angeles" data-city="San Francisco" data-country="USA">
+            <div class="world-clock-heading"><h3>San Francisco</h3><span>USA</span></div><p class="world-clock-time">--:--:--</p><div class="world-clock-meta"><time class="world-clock-date">Loading local date</time><span class="world-clock-zone">America/Los_Angeles</span></div><span class="world-clock-daypart">LOCAL TIME</span>
+          </article>
+          <article class="world-clock" data-timezone="America/New_York" data-city="New York" data-country="USA">
+            <div class="world-clock-heading"><h3>New York</h3><span>USA</span></div><p class="world-clock-time">--:--:--</p><div class="world-clock-meta"><time class="world-clock-date">Loading local date</time><span class="world-clock-zone">America/New_York</span></div><span class="world-clock-daypart">LOCAL TIME</span>
+          </article>
+          <article class="world-clock" data-timezone="Europe/London" data-city="London" data-country="UK">
+            <div class="world-clock-heading"><h3>London</h3><span>UK</span></div><p class="world-clock-time">--:--:--</p><div class="world-clock-meta"><time class="world-clock-date">Loading local date</time><span class="world-clock-zone">Europe/London</span></div><span class="world-clock-daypart">LOCAL TIME</span>
+          </article>
+          <article class="world-clock" data-timezone="Asia/Tokyo" data-city="Tokyo" data-country="Japan">
+            <div class="world-clock-heading"><h3>Tokyo</h3><span>JAPAN</span></div><p class="world-clock-time">--:--:--</p><div class="world-clock-meta"><time class="world-clock-date">Loading local date</time><span class="world-clock-zone">Asia/Tokyo</span></div><span class="world-clock-daypart">LOCAL TIME</span>
+          </article>
+        </div>
+
+        <div class="activity-dashboard" id="activity-dashboard" data-activity-state="loading">
+          <div class="activity-dashboard-heading">
+            <div><p class="mono-label">ANONYMOUS · AGGREGATED · UTC</p><h3>Portfolio activity</h3></div>
+            <span class="activity-live-indicator" id="activity-live-indicator"><i></i><span>CONNECTING</span></span>
+          </div>
+          <p class="activity-connection" id="activity-connection" role="status" aria-live="polite">Checking the activity data source…</p>
+          <div class="activity-stats" aria-label="Activity summary">
+            <article><span>UNIQUE SESSIONS · 400D</span><strong data-activity-stat="uniqueSessions">—</strong></article>
+            <article><span>RECORDED EVENTS · 400D</span><strong data-activity-stat="totalEvents">—</strong></article>
+            <article><span>CURRENT STREAK</span><strong data-activity-stat="currentStreak">—</strong></article>
+            <article><span>BUSIEST DAY</span><strong data-activity-stat="busiestDay">—</strong></article>
+          </div>
+
+          <div class="activity-heatmap-panel">
+            <div class="activity-panel-heading"><div><span class="mono-label">LAST 365 DAYS · UTC</span><h3>Activity map</h3></div><strong id="activity-total-label">— events</strong></div>
+            <div class="activity-heatmap-empty" id="activity-heatmap-empty">Real activity history will appear here after analytics is connected.</div>
+            <div class="activity-heatmap-scroll" id="activity-heatmap-scroll" hidden>
+              <div class="activity-calendar">
+                <div class="activity-weekdays" aria-hidden="true"><span></span><span>Mon</span><span></span><span>Wed</span><span></span><span>Fri</span><span></span></div>
+                <div class="activity-calendar-body"><div class="activity-months" id="activity-months" aria-hidden="true"></div><div class="activity-heatmap" id="activity-heatmap" role="grid" aria-label="Daily portfolio activity for the last 365 days"></div></div>
+              </div>
+            </div>
+            <div class="activity-legend" aria-label="Activity levels"><span>LESS</span><i data-level="0"></i><i data-level="1"></i><i data-level="2"></i><i data-level="3"></i><i data-level="4"></i><span>MORE</span></div>
+          </div>
+
+          <div class="activity-feed-panel">
+            <div class="activity-panel-heading"><div><span class="mono-label">PRIVACY-SAFE EVENT GROUPS</span><h3>Live activity</h3></div><span class="activity-feed-window">15 MIN GROUPS</span></div>
+            <p class="activity-feed-empty" id="activity-feed-empty">The feed will show anonymized, grouped events after data is available.</p>
+            <ol class="activity-feed" id="activity-feed" aria-live="polite"></ol>
+          </div>
+
+          <div class="activity-privacy">
+            <p>Only groups shared by at least three sessions are public. Anonymous session IDs and coarse actions are retained for up to 400 days to calculate totals; no IP addresses, names, or email addresses are stored or exposed. Session counts represent browser sessions, not identified people. Development and local testing are excluded. You can stop future collection on this browser; already recorded anonymous events may remain in aggregates until routine cleanup.</p>
+            <button type="button" class="activity-opt-out" id="activity-opt-out" aria-pressed="false">Stop future collection</button>
+          </div>
+        </div>
       </section>
 
       <section class="section-wrap contact-section" id="contact">

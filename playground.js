@@ -89,6 +89,11 @@ function makeGameApi(game) {
       bestOutput.textContent = value === null ? "—" : game.formatBest(value);
     },
     finish(message, success = false) {
+      if (activeState !== "finished") {
+        document.dispatchEvent(new CustomEvent("portfolio:activity", {
+          detail: { type: "game_completion", section: "playground", gameId: game.id },
+        }));
+      }
       setGameState("finished", message);
       soundEffects.play(success ? "success" : "miss");
     },
@@ -121,6 +126,9 @@ function openGame(id) {
   setGameState("ready", "Ready when you are. Press Start to begin.");
   dialog.showModal();
   startButton.focus();
+  document.dispatchEvent(new CustomEvent("portfolio:activity", {
+    detail: { type: "game_launch", section: "playground", gameId: game.id },
+  }));
 }
 
 let activeGameApi;

@@ -18,23 +18,35 @@ let noiseBuffer;
 let resumePromise;
 let pendingSound;
 let lastPlayedAt = -Infinity;
+let audioUnavailable = false;
+
+function reportAudioFailure(error) {
+  console.warn("Portfolio interface audio could not start.", error);
+  window.dispatchEvent(new CustomEvent("portfolio:sound-error"));
+}
 
 function getContext() {
   const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-  if (!AudioContextClass) return null;
-  if (context) return context;
+  if (!AudioContextClass || audioUnavailable) return null;
+  if (context && context.state !== "closed") return context;
 
-  context = new AudioContextClass();
-  masterGain = context.createGain();
-  masterGain.gain.value = 0.55;
-  masterGain.connect(context.destination);
+  try {
+    context = new AudioContextClass();
+    masterGain = context.createGain();
+    masterGain.gain.value = 0.72;
+    masterGain.connect(context.destination);
 
-  noiseBuffer = context.createBuffer(1, Math.ceil(context.sampleRate * 0.02), context.sampleRate);
-  const samples = noiseBuffer.getChannelData(0);
-  for (let index = 0; index < samples.length; index += 1) {
-    samples[index] = (Math.random() * 2 - 1) * (1 - index / samples.length);
+    noiseBuffer = context.createBuffer(1, Math.ceil(context.sampleRate * 0.02), context.sampleRate);
+    const samples = noiseBuffer.getChannelData(0);
+    for (let index = 0; index < samples.length; index += 1) {
+      samples[index] = (Math.random() * 2 - 1) * (1 - index / samples.length);
+    }
+    return context;
+  } catch (error) {
+    audioUnavailable = true;
+    reportAudioFailure(error);
+    return null;
   }
-  return context;
 }
 
 function scheduleSound(audioContext, profile, detail) {
@@ -49,7 +61,7 @@ function scheduleSound(audioContext, profile, detail) {
   clickFilter.frequency.value = 1700;
   clickFilter.Q.value = 0.7;
   clickGain.gain.setValueAtTime(0.0001, now);
-  clickGain.gain.exponentialRampToValueAtTime(0.014 * profile.level, now + 0.0015);
+  clickGain.gain.exponentialRampToValueAtTime(0.05 * profile.level, now + 0.0015);
   clickGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.019);
   click.connect(clickFilter);
   clickFilter.connect(clickGain);
@@ -63,12 +75,29 @@ function scheduleSound(audioContext, profile, detail) {
   tone.frequency.setValueAtTime(frequency, now);
   tone.frequency.exponentialRampToValueAtTime(frequency * 0.78, now + profile.duration);
   toneGain.gain.setValueAtTime(0.0001, now);
-  toneGain.gain.exponentialRampToValueAtTime(0.0045 * profile.level, now + 0.004);
+  toneGain.gain.exponentialRampToValueAtTime(0.018 * profile.level, now + 0.004);
   toneGain.gain.exponentialRampToValueAtTime(0.0001, now + profile.duration);
   tone.connect(toneGain);
   toneGain.connect(masterGain);
   tone.start(now);
   tone.stop(now + profile.duration + 0.004);
+
+  if (profile === profiles.success) {
+    const accent = audioContext.createOscillator();
+    const accentGain = audioContext.createGain();
+    const accentStart = now + 0.032;
+    const accentEnd = accentStart + 0.045;
+    accent.type = "sine";
+    accent.frequency.setValueAtTime(frequency * 1.25, accentStart);
+    accent.frequency.exponentialRampToValueAtTime(frequency * 1.12, accentEnd);
+    accentGain.gain.setValueAtTime(0.0001, accentStart);
+    accentGain.gain.exponentialRampToValueAtTime(0.009 * profile.level, accentStart + 0.004);
+    accentGain.gain.exponentialRampToValueAtTime(0.0001, accentEnd);
+    accent.connect(accentGain);
+    accentGain.connect(masterGain);
+    accent.start(accentStart);
+    accent.stop(accentEnd + 0.004);
+  }
 }
 
 function play(kind = "tap", detail = 0) {
@@ -94,7 +123,7 @@ function play(kind = "tap", detail = 0) {
         .catch((error) => {
           resumePromise = undefined;
           pendingSound = undefined;
-          console.warn("Portfolio interface audio could not resume.", error);
+          reportAudioFailure(error);
         });
     }
     return;
@@ -107,8 +136,11 @@ export const soundEffects = Object.freeze({
   get enabled() {
     return enabled;
   },
+  get supported() {
+    return Boolean(window.AudioContext || window.webkitAudioContext) && !audioUnavailable;
+  },
   setEnabled(value) {
-    enabled = Boolean(value);
+    enabled = Boolean(value) && Boolean(window.AudioContext || window.webkitAudioContext) && !audioUnavailable;
     localStorage.setItem(storageKey, enabled ? "on" : "off");
   },
   play,

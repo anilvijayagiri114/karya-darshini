@@ -87,9 +87,14 @@ function showToast(message) {
 
 function updateSoundToggles() {
   document.querySelectorAll(".sound-toggle").forEach((button) => {
+    button.disabled = !soundEffects.supported;
     button.setAttribute("aria-pressed", String(soundEffects.enabled));
-    button.setAttribute("aria-label", soundEffects.enabled ? "Turn sound off" : "Turn sound on");
-    button.title = soundEffects.enabled ? "Sound on" : "Sound off";
+    button.setAttribute("aria-label", soundEffects.supported
+      ? soundEffects.enabled ? "Turn sound off" : "Turn sound on"
+      : "Sound is unavailable in this browser");
+    button.title = soundEffects.supported
+      ? soundEffects.enabled ? "Sound on" : "Sound off"
+      : "Sound is unavailable in this browser";
     const state = button.querySelector(".sound-state");
     if (state) state.textContent = soundEffects.enabled ? "ON" : "OFF";
   });
@@ -108,17 +113,57 @@ document.querySelectorAll(".sound-toggle").forEach((button) => button.addEventLi
 }));
 updateSoundToggles();
 
-document.addEventListener("click", (event) => {
-  if (!(event.target instanceof Element)) return;
-  const control = event.target.closest('button, a[href], [role="button"], [role="tab"], input[type="checkbox"], input[type="radio"], select');
-  if (!control || control.closest(".sound-toggle, [data-no-interface-sound]")) return;
+const activeTouchPointers = new Map();
+let recentTouchClick;
+const interactiveSelector = 'button, a[href], [role="button"], [role="tab"], input[type="checkbox"], input[type="radio"], select';
 
+function getSoundKind(target, control) {
+  if (!control) return "tap";
   let kind = "tap";
   if (control.matches("a[href]") || control.matches('[role="tab"]')) kind = "navigation";
   if (control.closest(".project-card, .locked-card, .playground-card")) kind = "card";
   if (control.closest(".theme-toggle, .game-toggle, .menu-toggle")) kind = "toggle";
-  soundEffects.play(kind);
+  return kind;
+}
+
+document.addEventListener("pointerdown", (event) => {
+  if (event.pointerType !== "touch" || !(event.target instanceof Element)) return;
+  activeTouchPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
 }, true);
+
+document.addEventListener("pointerup", (event) => {
+  if (event.pointerType !== "touch" || !(event.target instanceof Element)) return;
+  const start = activeTouchPointers.get(event.pointerId);
+  activeTouchPointers.delete(event.pointerId);
+  if (!start || Math.hypot(event.clientX - start.x, event.clientY - start.y) > 12) return;
+  if (event.target.closest(".sound-toggle, .reading-progress, [data-no-interface-sound], input, textarea, select, [contenteditable='true']")) return;
+
+  const control = event.target.closest(interactiveSelector);
+  const soundTarget = control || event.target;
+  soundEffects.play(getSoundKind(event.target, control));
+  recentTouchClick = { target: soundTarget, at: performance.now() };
+}, true);
+
+document.addEventListener("pointercancel", (event) => {
+  activeTouchPointers.delete(event.pointerId);
+}, true);
+
+document.addEventListener("click", (event) => {
+  if (!(event.target instanceof Element)) return;
+  const control = event.target.closest(interactiveSelector);
+  if (!control || control.closest(".sound-toggle, [data-no-interface-sound]")) return;
+
+  if (event.detail > 0 && recentTouchClick && performance.now() - recentTouchClick.at < 750) {
+    const touched = recentTouchClick.target;
+    recentTouchClick = undefined;
+    if (touched === control || touched.contains(event.target) || control.contains(touched)) return;
+  }
+  soundEffects.play(getSoundKind(event.target, control));
+}, true);
+
+window.addEventListener("portfolio:sound-error", () => {
+  showToast("Sound could not start. Check your device volume and browser audio settings.");
+});
 
 document.querySelector(".theme-toggle").addEventListener("click", (event) => {
   const isLight = root.dataset.theme === "light";
@@ -288,7 +333,7 @@ function placeTarget() {
   signalTarget.hidden = false;
 }
 
-function finishGame() {
+function finishGame(completed = false) {
   clearInterval(gameTimer);
   gameRunning = false;
   signalTarget.hidden = true;
@@ -299,6 +344,11 @@ function finishGame() {
     localStorage.setItem("anil-signal-best", String(bestScore));
     gameBest.textContent = String(bestScore).padStart(2, "0");
     gameMessage.textContent += " New best!";
+  }
+  if (completed) {
+    document.dispatchEvent(new CustomEvent("portfolio:activity", {
+      detail: { type: "game_completion", section: "arcade" },
+    }));
   }
   if (gameMode) awardXp(currentScore * 2);
 }
@@ -316,7 +366,7 @@ function startGame() {
   gameTimer = setInterval(() => {
     secondsRemaining -= 1;
     gameTime.textContent = String(secondsRemaining);
-    if (secondsRemaining <= 0) finishGame();
+    if (secondsRemaining <= 0) finishGame(true);
   }, 1000);
 }
 
@@ -334,6 +384,9 @@ gameStart.addEventListener("click", () => {
 });
 
 document.querySelector("#open-game").addEventListener("click", () => {
+  document.dispatchEvent(new CustomEvent("portfolio:activity", {
+    detail: { type: "game_launch", section: "arcade" },
+  }));
   gameDialog.showModal();
 });
 
