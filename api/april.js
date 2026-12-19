@@ -135,7 +135,10 @@ export default async function handler(req, res) {
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: systemInstruction }] },
         contents: validated.messages,
-        generationConfig: { temperature: 0.4, maxOutputTokens: 400 },
+        generationConfig: {
+          thinkingConfig: { thinkingLevel: "LOW" },
+          maxOutputTokens: 400,
+        },
       }),
       signal: controller.signal,
       cache: "no-store",
