@@ -99,6 +99,10 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
 .custom-cursor > span::after { top: 50%; left: 50%; width: 28px; height: 1px; background: color-mix(in srgb, var(--accent) 45%, transparent); transform: translate(-50%, -50%); }
 body.custom-cursor-enabled, body.custom-cursor-enabled a, body.custom-cursor-enabled button { cursor: none; }
 body.custom-cursor-enabled .custom-cursor.is-visible { display: block; opacity: 1; }
+body.custom-cursor-enabled .game-dialog,
+body.custom-cursor-enabled .playground-dialog { cursor: auto; }
+body.custom-cursor-enabled .game-dialog button,
+body.custom-cursor-enabled .playground-dialog button { cursor: pointer; }
 .custom-cursor.is-hovering::before { inset: 2px; border-radius: 2px; transform: rotate(45deg); }
 .custom-cursor.is-hovering > span { opacity: .2; }
 .custom-cursor.is-down::after { width: 7px; height: 7px; }
